@@ -1,7 +1,7 @@
 let carrito = [];
 
 // Detectar tecla Enter en el lector de código de barras
-document.getElementById('inputBarcode').addEventListener('keypress', function (e) {
+document.getElementById('inputBarcode').addEventListener('keypress', function(e) {
     if (e.key === 'Enter') {
         e.preventDefault();
         escanearProducto();
@@ -11,12 +11,17 @@ document.getElementById('inputBarcode').addEventListener('keypress', function (e
 function mostrarTab(tab) {
     document.getElementById('tabCaja').classList.toggle('d-none', tab !== 'caja');
     document.getElementById('tabInventario').classList.toggle('d-none', tab !== 'inventario');
+    document.getElementById('tabCorte').classList.toggle('d-none', tab !== 'corte');
+
     document.getElementById('btnTabCaja').classList.toggle('active', tab === 'caja');
     document.getElementById('btnTabInventario').classList.toggle('active', tab === 'inventario');
-    
+    document.getElementById('btnTabCorte').classList.toggle('active', tab === 'corte');
+
     if (tab === 'inventario') cargarInventario();
+    if (tab === 'corte') cargarCorteCaja();
     if (tab === 'caja') document.getElementById('inputBarcode').focus();
 }
+
 
 async function escanearProducto() {
     const input = document.getElementById('inputBarcode');
@@ -211,3 +216,41 @@ function verBarcode(codigo, nombre) {
     document.getElementById('imgBarcode').src = `/api/productos/barcode-image/${encodeURIComponent(codigo)}`;
     new bootstrap.Modal(document.getElementById('modalBarcode')).show();
 }
+
+async function cargarCorteCaja() {
+    const [respCorte, respVentas] = await Promise.all([
+        fetch('/api/ventas/corte-dia'),
+        fetch('/api/ventas/hoy')
+    ]);
+
+    const corte = await respCorte.json();
+    const ventas = await respVentas.json();
+
+    document.getElementById('corteIngreso').textContent = `$${corte.ingresoTotal.toFixed(2)}`;
+    document.getElementById('corteTickets').textContent = corte.totalVentas;
+    document.getElementById('corteGanancia').textContent = `$${corte.gananciaNeta.toFixed(2)}`;
+    document.getElementById('corteEfectivo').textContent = `$${corte.totalEfectivo.toFixed(2)}`;
+    document.getElementById('corteTarjeta').textContent = `$${corte.totalTarjeta.toFixed(2)}`;
+    document.getElementById('corteTransferencia').textContent = `$${corte.totalTransferencia.toFixed(2)}`;
+
+    const tbody = document.getElementById('tablaHistorialVentas');
+    if (ventas.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Aún no hay ventas registradas hoy</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = ventas.map(v => {
+        const hora = new Date(v.fechaHora).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const resumenItems = v.detalles.map(d => `${d.cantidad}x ${d.producto.nombre}`).join(', ');
+        return `
+            <tr>
+                <td><span class="badge bg-dark">${v.folio}</span></td>
+                <td>${hora}</td>
+                <td><span class="badge bg-info text-dark">${v.metodoPago}</span></td>
+                <td><small>${resumenItems}</small></td>
+                <td class="fw-bold">$${v.total.toFixed(2)}</td>
+            </tr>
+        `;
+    }).join('');
+}
+

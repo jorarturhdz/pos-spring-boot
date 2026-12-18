@@ -1,5 +1,6 @@
 package com.example.demo.controller;
 
+import com.example.demo.dto.CorteCajaResponse;
 import com.example.demo.dto.VentaRequest;
 import com.example.demo.model.Venta;
 import com.example.demo.service.VentaService;
@@ -26,5 +27,15 @@ public class VentaController {
     @PostMapping
     public ResponseEntity<Venta> procesarVenta(@Valid @RequestBody VentaRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(ventaService.registrarVenta(request));
+    }
+    
+    @GetMapping("/hoy")
+    public ResponseEntity<List<Venta>> listarVentasDeHoy(){
+    	return ResponseEntity.ok(ventaService.listarVentasDeHoy());
+    }
+    
+    @GetMapping("/corte-dia")
+    public ResponseEntity<CorteCajaResponse> obtenerCorteDelDia(){
+    	return ResponseEntity.ok(ventaService.generarCorteDelDia());
     }
 }
