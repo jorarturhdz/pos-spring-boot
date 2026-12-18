@@ -1,0 +1,30 @@
+package com.example.demo.controller;
+
+import com.example.demo.dto.VentaRequest;
+import com.example.demo.model.Venta;
+import com.example.demo.service.VentaService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/ventas")
+@RequiredArgsConstructor
+public class VentaController {
+
+    private final VentaService ventaService;
+
+    @GetMapping
+    public ResponseEntity<List<Venta>> listarVentas() {
+        return ResponseEntity.ok(ventaService.listarTodas());
+    }
+
+    @PostMapping
+    public ResponseEntity<Venta> procesarVenta(@Valid @RequestBody VentaRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(ventaService.registrarVenta(request));
+    }
+}
