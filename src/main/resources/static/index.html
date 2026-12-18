@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Punto de Venta (POS)</title>
+	<link href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+	<link href="/styles.css" rel="stylesheet">
+
+</head>
+<body>
+
+<nav class="navbar navbar-dark bg-dark px-4 mb-4">
+    <span class="navbar-brand fw-bold">Punto de Venta Spring Boot</span>
+    <div>
+        <button class="btn btn-outline-light btn-sm me-2 active" id="btnTabCaja" onclick="mostrarTab('caja')">Caja / Ventas</button>
+        <button class="btn btn-outline-light btn-sm" id="btnTabInventario" onclick="mostrarTab('inventario')">Inventario & Códigos</button>
+    </div>
+</nav>
+
+<div class="container-fluid px-4">
+
+    <!-- SECCIÓN 1: CAJA Y ESCÁNER -->
+    <div id="tabCaja" class="row g-4">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <label class="form-label fw-bold text-muted">Escanear o escribir Código de Barras (Presiona Enter)</label>
+                    <div class="input-group mb-3">
+                        <input type="text" id="inputBarcode" class="form-control barcode-input" placeholder="Ej. 7501055300075" autofocus>
+                        <button class="btn btn-primary px-4" onclick="escanearProducto()">Agregar</button>
+                    </div>
+                    <div id="alertaCaja" class="alert alert-danger d-none py-2"></div>
+
+                    <div class="table-responsive" style="max-height: 400px;">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Código</th>
+                                    <th>Producto</th>
+                                    <th>Precio</th>
+                                    <th style="width: 140px;">Cantidad</th>
+                                    <th>Subtotal</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaCarrito">
+                                <tr><td colspan="6" class="text-center text-muted py-4">Escanea un producto para iniciar la venta</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="total-box mb-3 text-end">
+                <div class="text-uppercase small text-light">Total a Pagar</div>
+                <div class="display-4 fw-bold" id="lblTotal">$0.00</div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Método de Pago</label>
+                        <select id="metodoPago" class="form-select" onchange="toggleEfectivo()">
+                            <option value="EFECTIVO">Efectivo</option>
+                            <option value="TARJETA">Tarjeta Débito / Crédito</option>
+                            <option value="TRANSFERENCIA">Transferencia</option>
+                        </select>
+                    </div>
+
+                    <div id="divEfectivo" class="mb-3">
+                        <label class="form-label fw-bold">Pago con ($)</label>
+                        <input type="number" id="pagoCon" class="form-control form-control-lg" placeholder="0.00" oninput="calcularCambio()">
+                        <div class="mt-2 fs-5 fw-bold text-success">Cambio: <span id="lblCambio">$0.00</span></div>
+                    </div>
+
+                    <button class="btn btn-success btn-lg w-100 fw-bold mt-2" onclick="procesarVenta()">Cobrar Venta</button>
+                    <button class="btn btn-outline-secondary btn-sm w-100 mt-2" onclick="limpiarCarrito()">Cancelar / Limpiar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECCIÓN 2: INVENTARIO Y CÓDIGOS DE BARRAS -->
+    <div id="tabInventario" class="row g-4 d-none">
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-header fw-bold bg-primary text-white">Nuevo Producto</div>
+                <div class="card-body">
+                    <form id="formProducto" onsubmit="guardarProducto(event)">
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold">Código de Barras</label>
+                            <input type="text" id="prodCodigo" class="form-control" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold">Nombre</label>
+                            <input type="text" id="prodNombre" class="form-control" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold">Descripción</label>
+                            <input type="text" id="prodDesc" class="form-control">
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col">
+                                <label class="form-label small fw-bold">Precio Compra</label>
+                                <input type="number" step="0.01" id="prodCompra" class="form-control" required>
+                            </div>
+                            <div class="col">
+                                <label class="form-label small fw-bold">Precio Venta</label>
+                                <input type="number" step="0.01" id="prodVenta" class="form-control" required>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col">
+                                <label class="form-label small fw-bold">Stock Inicial</label>
+                                <input type="number" id="prodStock" class="form-control" required>
+                            </div>
+                            <div class="col">
+                                <label class="form-label small fw-bold">Stock Mínimo</label>
+                                <input type="number" id="prodMinimo" class="form-control" value="5" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 fw-bold">Guardar Producto</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+                    <span>Catálogo e Inventario</span>
+                    <button class="btn btn-sm btn-outline-primary" onclick="cargarInventario()">Actualizar</button>
+                </div>
+                <div class="card-body table-responsive">
+                    <table class="table table-striped align-middle">
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Producto</th>
+                                <th>Precio Venta</th>
+                                <th>Stock</th>
+                                <th>Etiqueta</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaInventario"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- MODAL PARA VER CÓDIGO DE BARRAS -->
+<div class="modal fade" id="modalBarcode" tabindex="-1">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content text-center p-3">
+            <h6 id="modalBarcodeTitulo" class="fw-bold mb-2"></h6>
+            <img id="imgBarcode" src="" alt="Código de barras" class="img-fluid border p-2 mb-2">
+            <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
+        </div>
+    </div>
+</div>
+
+<script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

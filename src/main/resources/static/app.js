@@ -1,0 +1,213 @@
+let carrito = [];
+
+// Detectar tecla Enter en el lector de código de barras
+document.getElementById('inputBarcode').addEventListener('keypress', function (e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        escanearProducto();
+    }
+});
+
+function mostrarTab(tab) {
+    document.getElementById('tabCaja').classList.toggle('d-none', tab !== 'caja');
+    document.getElementById('tabInventario').classList.toggle('d-none', tab !== 'inventario');
+    document.getElementById('btnTabCaja').classList.toggle('active', tab === 'caja');
+    document.getElementById('btnTabInventario').classList.toggle('active', tab === 'inventario');
+    
+    if (tab === 'inventario') cargarInventario();
+    if (tab === 'caja') document.getElementById('inputBarcode').focus();
+}
+
+async function escanearProducto() {
+    const input = document.getElementById('inputBarcode');
+    const codigo = input.value.trim();
+    const alerta = document.getElementById('alertaCaja');
+    alerta.classList.add('d-none');
+
+    if (!codigo) return;
+
+    try {
+        const resp = await fetch(`/api/productos/barcode/${encodeURIComponent(codigo)}`);
+        const data = await resp.json();
+
+        if (!resp.ok) {
+            throw new Error(data.mensaje || 'Producto no encontrado');
+        }
+
+        const existente = carrito.find(item => item.codigoBarras === data.codigoBarras);
+        if (existente) {
+            if (existente.cantidad + 1 > data.stockActual) {
+                throw new Error(`Stock máximo alcanzado (${data.stockActual} disponibles)`);
+            }
+            existente.cantidad++;
+        } else {
+            if (data.stockActual <= 0) {
+                throw new Error('Producto sin existencias en inventario');
+            }
+            carrito.push({
+                codigoBarras: data.codigoBarras,
+                nombre: data.nombre,
+                precioVenta: data.precioVenta,
+                stockActual: data.stockActual,
+                cantidad: 1
+            });
+        }
+        renderizarCarrito();
+    } catch (err) {
+        alerta.textContent = err.message;
+        alerta.classList.remove('d-none');
+    } finally {
+        input.value = '';
+        input.focus();
+    }
+}
+
+function renderizarCarrito() {
+    const tbody = document.getElementById('tablaCarrito');
+    if (carrito.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Escanea un producto para iniciar la venta</td></tr>';
+        document.getElementById('lblTotal').textContent = '$0.00';
+        calcularCambio();
+        return;
+    }
+
+    let total = 0;
+    tbody.innerHTML = carrito.map((item, index) => {
+        const subtotal = item.precioVenta * item.cantidad;
+        total += subtotal;
+        return `
+            <tr>
+                <td><span class="badge bg-secondary">${item.codigoBarras}</span></td>
+                <td>${item.nombre}</td>
+                <td>$${item.precioVenta.toFixed(2)}</td>
+                <td>
+                    <div class="input-group input-group-sm">
+                        <button class="btn btn-outline-secondary" onclick="cambiarCantidad(${index}, -1)">-</button>
+                        <input type="text" class="form-control text-center" value="${item.cantidad}" readonly>
+                        <button class="btn btn-outline-secondary" onclick="cambiarCantidad(${index}, 1)">+</button>
+                    </div>
+                </td>
+                <td class="fw-bold">$${subtotal.toFixed(2)}</td>
+                <td><button class="btn btn-sm btn-outline-danger" onclick="eliminarItem(${index})">X</button></td>
+            </tr>
+        `;
+    }).join('');
+
+    document.getElementById('lblTotal').textContent = `$${total.toFixed(2)}`;
+    calcularCambio();
+}
+
+function cambiarCantidad(index, delta) {
+    const item = carrito[index];
+    const nueva = item.cantidad + delta;
+    if (nueva <= 0) {
+        carrito.splice(index, 1);
+    } else if (nueva <= item.stockActual) {
+        item.cantidad = nueva;
+    }
+    renderizarCarrito();
+}
+
+function eliminarItem(index) {
+    carrito.splice(index, 1);
+    renderizarCarrito();
+}
+
+function limpiarCarrito() {
+    carrito = [];
+    document.getElementById('pagoCon').value = '';
+    renderizarCarrito();
+    document.getElementById('inputBarcode').focus();
+}
+
+function toggleEfectivo() {
+    const metodo = document.getElementById('metodoPago').value;
+    document.getElementById('divEfectivo').classList.toggle('d-none', metodo !== 'EFECTIVO');
+}
+
+function calcularCambio() {
+    const total = carrito.reduce((acc, i) => acc + (i.precioVenta * i.cantidad), 0);
+    const pago = parseFloat(document.getElementById('pagoCon').value) || 0;
+    const cambio = pago - total;
+    document.getElementById('lblCambio').textContent = cambio >= 0 ? `$${cambio.toFixed(2)}` : '$0.00';
+}
+
+async function procesarVenta() {
+    if (carrito.length === 0) return alert('Agrega al menos un producto');
+
+    const payload = {
+        metodoPago: document.getElementById('metodoPago').value,
+        items: carrito.map(i => ({ codigoBarras: i.codigoBarras, cantidad: i.cantidad }))
+    };
+
+    const resp = await fetch('/api/ventas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+    const data = await resp.json();
+
+    if (resp.ok) {
+        alert(`Venta registrada con éxito!\nFolio: ${data.folio}\nTotal: $${data.total}`);
+        limpiarCarrito();
+    } else {
+        alert(`Error: ${data.mensaje}`);
+    }
+}
+
+async function cargarInventario() {
+    const resp = await fetch('/api/productos');
+    const productos = await resp.json();
+    const tbody = document.getElementById('tablaInventario');
+
+    tbody.innerHTML = productos.map(p => {
+        const bajoStock = p.stockActual <= p.stockMinimo;
+        const badgeColor = bajoStock ? 'bg-danger' : 'bg-success';
+        return `
+            <tr>
+                <td><span class="badge bg-dark">${p.codigoBarras}</span></td>
+                <td>${p.nombre}</td>
+                <td>$${p.precioVenta.toFixed(2)}</td>
+                <td><span class="badge ${badgeColor}">${p.stockActual} uds</span></td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary" onclick="verBarcode('${p.codigoBarras}', '${p.nombre}')">
+                        Ver Código
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+async function guardarProducto(e) {
+    e.preventDefault();
+    const payload = {
+        codigoBarras: document.getElementById('prodCodigo').value.trim(),
+        nombre: document.getElementById('prodNombre').value.trim(),
+        descripcion: document.getElementById('prodDesc').value.trim(),
+        precioCompra: parseFloat(document.getElementById('prodCompra').value),
+        precioVenta: parseFloat(document.getElementById('prodVenta').value),
+        stockActual: parseInt(document.getElementById('prodStock').value),
+        stockMinimo: parseInt(document.getElementById('prodMinimo').value)
+    };
+
+    const resp = await fetch('/api/productos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+    const data = await resp.json();
+
+    if (resp.ok) {
+        document.getElementById('formProducto').reset();
+        cargarInventario();
+    } else {
+        alert(`Error: ${data.mensaje}`);
+    }
+}
+
+function verBarcode(codigo, nombre) {
+    document.getElementById('modalBarcodeTitulo').textContent = nombre;
+    document.getElementById('imgBarcode').src = `/api/productos/barcode-image/${encodeURIComponent(codigo)}`;
+    new bootstrap.Modal(document.getElementById('modalBarcode')).show();
+}
