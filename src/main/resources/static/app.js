@@ -31,19 +31,42 @@ document.getElementById('inputBarcode').addEventListener('keypress', function(e)
     }
 });
 
+async function cargarSesionUsuario() {
+    try {
+        const resp = await fetch('/api/usuarios/me');
+        if (!resp.ok) return;
+
+        const user = await resp.json();
+        const etiquetaRol = user.rol === 'ROLE_ADMIN' ? 'Administrador' : 'Cajero';
+        document.getElementById('lblUsuarioInfo').textContent = `${user.username} (${etiquetaRol})`;
+
+        if (user.rol === 'ROLE_ADMIN') {
+            document.getElementById('btnTabInventario').classList.remove('d-none');
+            document.getElementById('btnTabCorte').classList.remove('d-none');
+            document.getElementById('btnTabUsuarios').classList.remove('d-none');
+        }
+    } catch (e) {
+        console.error('Error cargando sesión:', e);
+    }
+}
+
 function mostrarTab(tab) {
     document.getElementById('tabCaja').classList.toggle('d-none', tab !== 'caja');
     document.getElementById('tabInventario').classList.toggle('d-none', tab !== 'inventario');
     document.getElementById('tabCorte').classList.toggle('d-none', tab !== 'corte');
+    document.getElementById('tabUsuarios').classList.toggle('d-none', tab !== 'usuarios');
 
     document.getElementById('btnTabCaja').classList.toggle('active', tab === 'caja');
     document.getElementById('btnTabInventario').classList.toggle('active', tab === 'inventario');
     document.getElementById('btnTabCorte').classList.toggle('active', tab === 'corte');
+    document.getElementById('btnTabUsuarios').classList.toggle('active', tab === 'usuarios');
 
     if (tab === 'inventario') cargarInventario();
     if (tab === 'corte') cargarCorteCaja();
+    if (tab === 'usuarios') cargarUsuarios();
     if (tab === 'caja') document.getElementById('inputBarcode').focus();
 }
+
 
 
 async function escanearProducto() {
@@ -276,4 +299,68 @@ async function cargarCorteCaja() {
         `;
     }).join('');
 }
+
+async function cargarUsuarios() {
+    const resp = await fetch('/api/usuarios');
+    const usuarios = await resp.json();
+    const tbody = document.getElementById('tablaUsuarios');
+
+    tbody.innerHTML = usuarios.map(u => {
+        const badgeRol = u.rol === 'ROLE_ADMIN' ? 'bg-primary' : 'bg-secondary';
+        const nombreRol = u.rol === 'ROLE_ADMIN' ? 'Administrador' : 'Cajero';
+        const badgeEstado = u.activo ? 'bg-success' : 'bg-danger';
+        const textoEstado = u.activo ? 'Activo' : 'Inactivo';
+        const btnTexto = u.activo ? 'Desactivar' : 'Activar';
+        const btnClase = u.activo ? 'btn-outline-danger' : 'btn-outline-success';
+
+        const botonAccion = u.username === 'admin'
+            ? '<span class="text-muted small">Principal</span>'
+            : `<button class="btn btn-sm ${btnClase}" onclick="cambiarEstadoUsuario(${u.id})">${btnTexto}</button>`;
+
+        return `
+            <tr>
+                <td class="fw-bold">${u.username}</td>
+                <td>${u.nombreCompleto}</td>
+                <td><span class="badge ${badgeRol}">${nombreRol}</span></td>
+                <td><span class="badge ${badgeEstado}">${textoEstado}</span></td>
+                <td>${botonAccion}</td>
+            </tr>
+        `;
+    }).join('');
+}
+
+async function guardarUsuario(e) {
+    e.preventDefault();
+    const payload = {
+        username: document.getElementById('usrUsername').value.trim(),
+        nombreCompleto: document.getElementById('usrNombre').value.trim(),
+        password: document.getElementById('usrPassword').value,
+        rol: document.getElementById('usrRol').value
+    };
+
+    const resp = await fetch('/api/usuarios', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+    const data = await resp.json();
+
+    if (resp.ok) {
+        document.getElementById('formUsuario').reset();
+        cargarUsuarios();
+    } else {
+        alert(`Error: ${data.mensaje}`);
+    }
+}
+
+async function cambiarEstadoUsuario(id) {
+    const resp = await fetch(`/api/usuarios/${id}/estado`, { method: 'PATCH' });
+    if (resp.ok) {
+        cargarUsuarios();
+    } else {
+        const data = await resp.json();
+        alert(`Error: ${data.mensaje}`);
+    }
+}
+
 

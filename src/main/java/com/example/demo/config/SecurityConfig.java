@@ -36,6 +36,11 @@ public class SecurityConfig {
                 .requestMatchers("/api/productos/**").hasRole("ADMIN")
                 .requestMatchers("/api/ventas/corte-dia", "/api/ventas/hoy").hasRole("ADMIN")
                 
+                // Agrega estas dos reglas dentro de authorizeHttpRequests en SecurityConfig.java:
+                .requestMatchers(HttpMethod.GET, "/api/usuarios/me").authenticated()
+                .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
+
+                
                 // Cualquier otra vista requiere estar autenticado
                 .anyRequest().authenticated()
             )
