@@ -1,5 +1,28 @@
 let carrito = [];
 
+
+document.addEventListener('DOMContentLoaded', cargarSesionUsuario);
+
+async function cargarSesionUsuario() {
+    try {
+        const resp = await fetch('/api/usuarios/me');
+        if (!resp.ok) return;
+
+        const user = await resp.json();
+        const etiquetaRol = user.rol === 'ROLE_ADMIN' ? 'Administrador' : 'Cajero';
+        document.getElementById('lblUsuarioInfo').textContent = `${user.username} (${etiquetaRol})`;
+
+        // Mostrar pestañas exclusivas solo si es ADMIN
+        if (user.rol === 'ROLE_ADMIN') {
+            document.getElementById('btnTabInventario').classList.remove('d-none');
+            document.getElementById('btnTabCorte').classList.remove('d-none');
+        }
+    } catch (e) {
+        console.error('Error cargando sesión:', e);
+    }
+}
+
+
 // Detectar tecla Enter en el lector de código de barras
 document.getElementById('inputBarcode').addEventListener('keypress', function (e) {
     if (e.key === 'Enter') {
