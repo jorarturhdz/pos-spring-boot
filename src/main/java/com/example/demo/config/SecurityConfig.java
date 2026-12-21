@@ -26,26 +26,37 @@ public class SecurityConfig {
             .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin())) // Permite abrir /h2-console
             .authorizeHttpRequests(auth -> auth
                 // Recursos estáticos y consola H2
-                .requestMatchers("/webjars/**", "/styles.css", "/app.js", "/h2-console/**").permitAll()
+                .requestMatchers("/login.html","/webjars/**", "/styles.css", "/app.js", "/h2-console/**").permitAll()
                 
-                // Permisos de CAJERO y ADMIN (Escanear productos y cobrar)
+                // Permisos de CAJERO y ADMIN
                 .requestMatchers(HttpMethod.GET, "/api/productos/barcode/**").hasAnyRole("CAJERO", "ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/ventas").hasAnyRole("CAJERO", "ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/usuarios/me").authenticated()
                 
-                // Permisos exclusivos de ADMIN (Gestionar inventario y ver corte de caja)
+                // Permisos exclusivos de ADMIN
                 .requestMatchers("/api/productos/**").hasRole("ADMIN")
                 .requestMatchers("/api/ventas/corte-dia", "/api/ventas/hoy").hasRole("ADMIN")
-                
-                // Agrega estas dos reglas dentro de authorizeHttpRequests en SecurityConfig.java:
-                .requestMatchers(HttpMethod.GET, "/api/usuarios/me").authenticated()
                 .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
 
                 
                 // Cualquier otra vista requiere estar autenticado
                 .anyRequest().authenticated()
             )
-            .formLogin(Customizer.withDefaults()) // Pantalla de login automática de Spring
-            .logout(logout -> logout.logoutSuccessUrl("/login?logout").permitAll());
+            .formLogin(form -> form 
+            		.loginPage("/login.html")
+            		.loginProcessingUrl("/login")
+            		.defaultSuccessUrl("/index.html",true)
+            		.failureUrl("/login.html?error=true")
+            		.permitAll()
+            )
+            .logout(logout -> logout
+            		.logoutUrl("/logout")
+            		.logoutSuccessUrl("/login.html?logout=true")
+            		.permitAll()
+            );
+            		//Customizer.withDefaults()) // Pantalla de login automática de Spring
+            //.logout(logout -> logout.logoutSuccessUrl("/login?logout").permitAll());
+        
 
         return http.build();
     }
