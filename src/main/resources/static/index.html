@@ -7,11 +7,9 @@
 	<title>Sistema Punto de Venta (POS)</title>
 	<link href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
 	<link href="/styles.css" rel="stylesheet">
-
 </head>
 
 <body>
-
 
 	<nav class="navbar navbar-dark bg-dark px-4 mb-4">
 		<span class="navbar-brand fw-bold">Punto de Venta Spring Boot</span>
@@ -21,13 +19,12 @@
 			<button class="btn btn-outline-light btn-sm me-2 d-none" id="btnTabInventario"
 				onclick="mostrarTab('inventario')">Inventario & Códigos</button>
 			<button class="btn btn-outline-light btn-sm me-3 d-none" id="btnTabCorte"
-				onclick="mostrarTab('corte')">Corte de Caja</button>				
-    	
+				onclick="mostrarTab('corte')">Corte de Caja</button>
+
 			<span class="badge bg-warning text-dark me-3" id="lblUsuarioInfo">Cargando...</span>
 			<a href="/logout" class="btn btn-danger btn-sm">Salir</a>
 		</div>
 	</nav>
-
 
 	<div class="container-fluid px-4">
 
@@ -101,103 +98,6 @@
 				</div>
 			</div>
 		</div>
-		
-        <div class="col-md-8">
-            <div class="card shadow-sm">
-                <div class="card-header fw-bold d-flex justify-content-between align-items-center">
-                    <span>Catálogo e Inventario</span>
-                    <button class="btn btn-sm btn-outline-primary" onclick="cargarInventario()">Actualizar</button>
-                </div>
-                <div class="card-body table-responsive">
-                    <table class="table table-striped align-middle">
-                        <thead>
-                            <tr>
-                                <th>Código</th>
-                                <th>Producto</th>
-                                <th>Precio Venta</th>
-                                <th>Stock</th>
-                                <th>Etiqueta</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tablaInventario"></tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-	
-	<!-- SECCIÓN 3: CORTE DE CAJA E HISTORIAL -->
-	<div id="tabCorte" class="d-none">
-	    <div class="d-flex justify-content-between align-items-center mb-3">
-	        <h4 class="fw-bold mb-0">Corte de Caja del Día</h4>
-	        <button class="btn btn-primary btn-sm" onclick="cargarCorteCaja()">Actualizar Corte</button>
-	    </div>
-
-	    <div class="row g-3 mb-4">
-	        <div class="col-md-3">
-	            <div class="card shadow-sm border-primary">
-	                <div class="card-body">
-	                    <div class="text-muted small fw-bold text-uppercase">Ingreso Total</div>
-	                    <div class="fs-3 fw-bold text-primary" id="corteIngreso">$0.00</div>
-	                    <small class="text-muted"><span id="corteTickets">0</span> tickets cobrados</small>
-	                </div>
-	            </div>
-	        </div>
-	        <div class="col-md-3">
-	            <div class="card shadow-sm border-success">
-	                <div class="card-body">
-	                    <div class="text-muted small fw-bold text-uppercase">Ganancia Neta</div>
-	                    <div class="fs-3 fw-bold text-success" id="corteGanancia">$0.00</div>
-	                    <small class="text-muted">Utilidad sobre costo</small>
-	                </div>
-	            </div>
-	        </div>
-	        <div class="col-md-2">
-	            <div class="card shadow-sm">
-	                <div class="card-body">
-	                    <div class="text-muted small fw-bold text-uppercase">Efectivo</div>
-	                    <div class="fs-4 fw-bold" id="corteEfectivo">$0.00</div>
-	                </div>
-	            </div>
-	        </div>
-	        <div class="col-md-2">
-	            <div class="card shadow-sm">
-	                <div class="card-body">
-	                    <div class="text-muted small fw-bold text-uppercase">Tarjeta</div>
-	                    <div class="fs-4 fw-bold" id="corteTarjeta">$0.00</div>
-	                </div>
-	            </div>
-	        </div>
-	        <div class="col-md-2">
-	            <div class="card shadow-sm">
-	                <div class="card-body">
-	                    <div class="text-muted small fw-bold text-uppercase">Transferencia</div>
-	                    <div class="fs-4 fw-bold" id="corteTransferencia">$0.00</div>
-	                </div>
-	            </div>
-	        </div>
-	    </div>
-
-	    <div class="card shadow-sm">
-	        <div class="card-header fw-bold">Historial de Ventas de Hoy</div>
-	        <div class="card-body table-responsive">
-	            <table class="table table-hover align-middle">
-	                <thead>
-	                    <tr>
-	                        <th>Folio</th>
-	                        <th>Hora</th>
-	                        <th>Método de Pago</th>
-	                        <th>Artículos</th>
-	                        <th>Total</th>
-	                    </tr>
-	                </thead>
-	                <tbody id="tablaHistorialVentas"></tbody>
-	            </table>
-	        </div>
-	    </div>
-	</div>
-
-
 
 		<!-- SECCIÓN 2: INVENTARIO Y CÓDIGOS DE BARRAS -->
 		<div id="tabInventario" class="row g-4 d-none">
@@ -264,6 +164,76 @@
 							<tbody id="tablaInventario"></tbody>
 						</table>
 					</div>
+				</div>
+			</div>
+		</div>
+		<!-- SECCIÓN 3: CORTE DE CAJA E HISTORIAL -->
+		<div id="tabCorte" class="d-none">
+			<div class="d-flex justify-content-between align-items-center mb-3">
+				<h4 class="fw-bold mb-0">Corte de Caja del Día</h4>
+				<button class="btn btn-primary btn-sm" onclick="cargarCorteCaja()">Actualizar Corte</button>
+			</div>
+
+			<div class="row g-3 mb-4">
+				<div class="col-md-3">
+					<div class="card shadow-sm border-primary">
+						<div class="card-body">
+							<div class="text-muted small fw-bold text-uppercase">Ingreso Total</div>
+							<div class="fs-3 fw-bold text-primary" id="corteIngreso">$0.00</div>
+							<small class="text-muted"><span id="corteTickets">0</span> tickets cobrados</small>
+						</div>
+					</div>
+				</div>
+				<div class="col-md-3">
+					<div class="card shadow-sm border-success">
+						<div class="card-body">
+							<div class="text-muted small fw-bold text-uppercase">Ganancia Neta</div>
+							<div class="fs-3 fw-bold text-success" id="corteGanancia">$0.00</div>
+							<small class="text-muted">Utilidad sobre costo</small>
+						</div>
+					</div>
+				</div>
+				<div class="col-md-2">
+					<div class="card shadow-sm">
+						<div class="card-body">
+							<div class="text-muted small fw-bold text-uppercase">Efectivo</div>
+							<div class="fs-4 fw-bold" id="corteEfectivo">$0.00</div>
+						</div>
+					</div>
+				</div>
+				<div class="col-md-2">
+					<div class="card shadow-sm">
+						<div class="card-body">
+							<div class="text-muted small fw-bold text-uppercase">Tarjeta</div>
+							<div class="fs-4 fw-bold" id="corteTarjeta">$0.00</div>
+						</div>
+					</div>
+				</div>
+				<div class="col-md-2">
+					<div class="card shadow-sm">
+						<div class="card-body">
+							<div class="text-muted small fw-bold text-uppercase">Transferencia</div>
+							<div class="fs-4 fw-bold" id="corteTransferencia">$0.00</div>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<div class="card shadow-sm">
+				<div class="card-header fw-bold">Historial de Ventas de Hoy</div>
+				<div class="card-body table-responsive">
+					<table class="table table-hover align-middle">
+						<thead>
+							<tr>
+								<th>Folio</th>
+								<th>Hora</th>
+								<th>Método de Pago</th>
+								<th>Artículos</th>
+								<th>Total</th>
+							</tr>
+						</thead>
+						<tbody id="tablaHistorialVentas"></tbody>
+					</table>
 				</div>
 			</div>
 		</div>
