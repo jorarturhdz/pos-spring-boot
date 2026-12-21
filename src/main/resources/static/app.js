@@ -1,7 +1,54 @@
 let carrito = [];
 
 
+let timerEscaneo = null;
+
 document.addEventListener('DOMContentLoaded', cargarSesionUsuario);
+
+
+// 1. Búsqueda automática al dejar de escribir (350ms) sin dar clic en "Agregar"
+document.getElementById('inputBarcode').addEventListener('input', function () {
+    clearTimeout(timerEscaneo);
+    const codigo = this.value.trim();
+    if (codigo.length >= 3) {
+        timerEscaneo = setTimeout(() => {
+            escanearProducto();
+        }, 350);
+    }
+});
+
+// 2. Si presiona Enter: si hay texto busca; si está vacío y hay carrito, cobra o pide efectivo
+document.getElementById('inputBarcode').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        clearTimeout(timerEscaneo);
+        const codigo = this.value.trim();
+
+        if (codigo) {
+            escanearProducto();
+        } else if (carrito.length > 0) {
+            const metodo = document.getElementById('metodoPago').value;
+            const pagoConInput = document.getElementById('pagoCon');
+            if (metodo === 'EFECTIVO' && !pagoConInput.value) {
+                pagoConInput.focus();
+            } else {
+                procesarVenta();
+            }
+        }
+    }
+});
+
+// 3. Presionar Enter en "Pago con ($)" cobra inmediatamente
+document.getElementById('pagoCon').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        procesarVenta();
+    }
+});
+
+
+
+
 
 async function cargarSesionUsuario() {
     try {
@@ -24,12 +71,14 @@ async function cargarSesionUsuario() {
 
 
 // Detectar tecla Enter en el lector de código de barras
+/*
 document.getElementById('inputBarcode').addEventListener('keypress', function(e) {
     if (e.key === 'Enter') {
         e.preventDefault();
         escanearProducto();
     }
 });
+*/
 
 async function cargarSesionUsuario() {
     try {
@@ -113,6 +162,9 @@ async function escanearProducto() {
     }
 }
 
+
+
+
 function renderizarCarrito() {
     const tbody = document.getElementById('tablaCarrito');
     if (carrito.length === 0) {
@@ -129,13 +181,15 @@ function renderizarCarrito() {
         return `
             <tr>
                 <td><span class="badge bg-secondary">${item.codigoBarras}</span></td>
-                <td>${item.nombre}</td>
+                <td class="fw-bold">${item.nombre}</td>
                 <td>$${item.precioVenta.toFixed(2)}</td>
                 <td>
-                    <div class="input-group input-group-sm">
-                        <button class="btn btn-outline-secondary" onclick="cambiarCantidad(${index}, -1)">-</button>
-                        <input type="text" class="form-control text-center" value="${item.cantidad}" readonly>
-                        <button class="btn btn-outline-secondary" onclick="cambiarCantidad(${index}, 1)">+</button>
+                    <div class="input-group input-group-sm" style="width: 135px;">
+                        <button class="btn btn-outline-secondary" type="button" onclick="cambiarCantidad(${index}, -1)">-</button>
+                        <input type="number" class="form-control text-center fw-bold" 
+                               value="${item.cantidad}" min="1" max="${item.stockActual}"
+                               onchange="establecerCantidadManual(${index}, this.value)">
+                        <button class="btn btn-outline-secondary" type="button" onclick="cambiarCantidad(${index}, 1)">+</button>
                     </div>
                 </td>
                 <td class="fw-bold">$${subtotal.toFixed(2)}</td>
@@ -148,6 +202,31 @@ function renderizarCarrito() {
     calcularCambio();
 }
 
+function establecerCantidadManual(index, valor) {
+    const item = carrito[index];
+    const alerta = document.getElementById('alertaCaja');
+    alerta.classList.add('d-none');
+
+    const nuevaCantidad = parseInt(valor);
+
+    if (isNaN(nuevaCantidad) || nuevaCantidad <= 0) {
+        carrito.splice(index, 1);
+    } else if (nuevaCantidad > item.stockActual) {
+        item.cantidad = item.stockActual;
+        alerta.textContent = `Stock máximo para "${item.nombre}": ${item.stockActual} unidades`;
+        alerta.classList.remove('d-none');
+    } else {
+        item.cantidad = nuevaCantidad;
+    }
+
+    renderizarCarrito();
+    document.getElementById('inputBarcode').focus();
+}
+
+
+
+
+
 function cambiarCantidad(index, delta) {
     const item = carrito[index];
     const nueva = item.cantidad + delta;
@@ -158,6 +237,10 @@ function cambiarCantidad(index, delta) {
     }
     renderizarCarrito();
 }
+
+
+
+
 
 function eliminarItem(index) {
     carrito.splice(index, 1);
@@ -183,11 +266,16 @@ function calcularCambio() {
     document.getElementById('lblCambio').textContent = cambio >= 0 ? `$${cambio.toFixed(2)}` : '$0.00';
 }
 
+let ultimoCorte = null;
+
 async function procesarVenta() {
     if (carrito.length === 0) return alert('Agrega al menos un producto');
 
+    const metodoPago = document.getElementById('metodoPago').value;
+    const pagoCon = parseFloat(document.getElementById('pagoCon').value) || 0;
+
     const payload = {
-        metodoPago: document.getElementById('metodoPago').value,
+        metodoPago: metodoPago,
         items: carrito.map(i => ({ codigoBarras: i.codigoBarras, cantidad: i.cantidad }))
     };
 
@@ -199,19 +287,97 @@ async function procesarVenta() {
     const data = await resp.json();
 
     if (resp.ok) {
-        alert(`Venta registrada con éxito!\nFolio: ${data.folio}\nTotal: $${data.total}`);
+        mostrarTicketVenta(data, pagoCon);
         limpiarCarrito();
     } else {
         alert(`Error: ${data.mensaje}`);
     }
 }
 
+function mostrarTicketVenta(venta, pagoCon) {
+    const fecha = new Date(venta.fechaHora).toLocaleString();
+    const cajero = document.getElementById('lblUsuarioInfo').textContent;
+    const cambio = venta.metodoPago === 'EFECTIVO' && pagoCon >= venta.total
+        ? (pagoCon - venta.total)
+        : 0;
+
+    const filas = venta.detalles.map(d => `
+        <div class="d-flex justify-content-between">
+            <span>${d.cantidad}x ${d.producto.nombre}</span>
+            <span>$${d.subtotal.toFixed(2)}</span>
+        </div>
+    `).join('');
+
+    const bloqueEfectivo = venta.metodoPago === 'EFECTIVO' && pagoCon > 0 ? `
+        <div class="d-flex justify-content-between"><span>PAGO CON:</span><span>$${pagoCon.toFixed(2)}</span></div>
+        <div class="d-flex justify-content-between"><span>CAMBIO:</span><span>$${cambio.toFixed(2)}</span></div>
+    ` : '';
+
+    document.getElementById('areaImpresionTicket').innerHTML = `
+        <div class="text-center fw-bold">PUNTO DE VENTA POS</div>
+        <div class="text-center small">Ticket de Venta</div>
+        <div class="ticket-linea"></div>
+        <div><strong>Folio:</strong> ${venta.folio}</div>
+        <div><strong>Fecha:</strong> ${fecha}</div>
+        <div><strong>Atendió:</strong> ${cajero}</div>
+        <div class="ticket-linea"></div>
+        ${filas}
+        <div class="ticket-linea"></div>
+        <div class="d-flex justify-content-between fw-bold fs-6">
+            <span>TOTAL:</span>
+            <span>$${venta.total.toFixed(2)}</span>
+        </div>
+        <div class="d-flex justify-content-between"><span>MÉTODO:</span><span>${venta.metodoPago}</span></div>
+        ${bloqueEfectivo}
+        <div class="ticket-linea"></div>
+        <div class="text-center small mt-2">¡Gracias por su compra!</div>
+    `;
+
+    new bootstrap.Modal(document.getElementById('modalTicket')).show();
+}
+
+function imprimirTicketCorte() {
+    if (!ultimoCorte) return alert('Primero actualiza el corte de caja');
+
+    const fecha = new Date().toLocaleString();
+    const usuario = document.getElementById('lblUsuarioInfo').textContent;
+
+    document.getElementById('areaImpresionTicket').innerHTML = `
+        <div class="text-center fw-bold">PUNTO DE VENTA POS</div>
+        <div class="text-center small">CORTE DE CAJA DIARIO</div>
+        <div class="ticket-linea"></div>
+        <div><strong>Fecha Corte:</strong> ${fecha}</div>
+        <div><strong>Generó:</strong> ${usuario}</div>
+        <div><strong>Tickets Emitidos:</strong> ${ultimoCorte.totalVentas}</div>
+        <div class="ticket-linea"></div>
+        <div class="d-flex justify-content-between"><span>Efectivo:</span><span>$${ultimoCorte.totalEfectivo.toFixed(2)}</span></div>
+        <div class="d-flex justify-content-between"><span>Tarjeta:</span><span>$${ultimoCorte.totalTarjeta.toFixed(2)}</span></div>
+        <div class="d-flex justify-content-between"><span>Transferencia:</span><span>$${ultimoCorte.totalTransferencia.toFixed(2)}</span></div>
+        <div class="ticket-linea"></div>
+        <div class="d-flex justify-content-between fw-bold fs-6">
+            <span>INGRESO TOTAL:</span>
+            <span>$${ultimoCorte.ingresoTotal.toFixed(2)}</span>
+        </div>
+        <div class="d-flex justify-content-between fw-bold">
+            <span>GANANCIA NETA:</span>
+            <span>$${ultimoCorte.gananciaNeta.toFixed(2)}</span>
+        </div>
+        <div class="ticket-linea"></div>
+        <div class="text-center small mt-2">Fin del reporte</div>
+    `;
+
+    new bootstrap.Modal(document.getElementById('modalTicket')).show();
+}
+
+
+let listaProductos = [];
+
 async function cargarInventario() {
     const resp = await fetch('/api/productos');
-    const productos = await resp.json();
+    listaProductos = await resp.json();
     const tbody = document.getElementById('tablaInventario');
 
-    tbody.innerHTML = productos.map(p => {
+    tbody.innerHTML = listaProductos.map(p => {
         const bajoStock = p.stockActual <= p.stockMinimo;
         const badgeColor = bajoStock ? 'bg-danger' : 'bg-success';
         return `
@@ -221,14 +387,18 @@ async function cargarInventario() {
                 <td>$${p.precioVenta.toFixed(2)}</td>
                 <td><span class="badge ${badgeColor}">${p.stockActual} uds</span></td>
                 <td>
+                    <button class="btn btn-sm btn-outline-warning text-dark me-1" onclick="abrirModalEditar(${p.id})">
+                        Editar
+                    </button>
                     <button class="btn btn-sm btn-outline-primary" onclick="verBarcode('${p.codigoBarras}', '${p.nombre}')">
-                        Ver Código
+                        Código
                     </button>
                 </td>
             </tr>
         `;
     }).join('');
 }
+
 
 async function guardarProducto(e) {
     e.preventDefault();
@@ -270,6 +440,7 @@ async function cargarCorteCaja() {
     ]);
 
     const corte = await respCorte.json();
+	ultimoCorte = corte;
     const ventas = await respVentas.json();
 
     document.getElementById('corteIngreso').textContent = `$${corte.ingresoTotal.toFixed(2)}`;
@@ -362,5 +533,52 @@ async function cambiarEstadoUsuario(id) {
         alert(`Error: ${data.mensaje}`);
     }
 }
+
+function abrirModalEditar(id) {
+    const prod = listaProductos.find(p => p.id === id);
+    if (!prod) return;
+
+    document.getElementById('editProdId').value = prod.id;
+    document.getElementById('editProdCodigo').value = prod.codigoBarras;
+    document.getElementById('editProdNombre').value = prod.nombre;
+    document.getElementById('editProdDesc').value = prod.descripcion || '';
+    document.getElementById('editProdCompra').value = prod.precioCompra;
+    document.getElementById('editProdVenta').value = prod.precioVenta;
+    document.getElementById('editProdStock').value = prod.stockActual;
+    document.getElementById('editProdMinimo').value = prod.stockMinimo;
+
+    new bootstrap.Modal(document.getElementById('modalEditarProducto')).show();
+}
+
+async function actualizarProducto(e) {
+    e.preventDefault();
+    const id = document.getElementById('editProdId').value;
+
+    const payload = {
+        codigoBarras: document.getElementById('editProdCodigo').value.trim(),
+        nombre: document.getElementById('editProdNombre').value.trim(),
+        descripcion: document.getElementById('editProdDesc').value.trim(),
+        precioCompra: parseFloat(document.getElementById('editProdCompra').value),
+        precioVenta: parseFloat(document.getElementById('editProdVenta').value),
+        stockActual: parseInt(document.getElementById('editProdStock').value),
+        stockMinimo: parseInt(document.getElementById('editProdMinimo').value)
+    };
+
+    const resp = await fetch(`/api/productos/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+
+    if (resp.ok) {
+        const modalEl = document.getElementById('modalEditarProducto');
+        bootstrap.Modal.getInstance(modalEl).hide();
+        cargarInventario();
+    } else {
+        const data = await resp.json();
+        alert(`Error: ${data.mensaje || 'No se pudo actualizar el producto'}`);
+    }
+}
+
 
 
