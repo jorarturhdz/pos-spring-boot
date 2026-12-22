@@ -21,17 +21,25 @@ public class UsuarioController {
     private final UsuarioService usuarioService;
 
     @GetMapping("/me")
-    public ResponseEntity<Map<String, String>> obtenerUsuarioActual(Authentication auth) {
+    public ResponseEntity<Map<String, Object>> obtenerUsuarioActual(Authentication auth) {
         String rol = auth.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
+                .filter(a -> a.startsWith("ROLE_"))
                 .findFirst()
                 .orElse("ROLE_CAJERO");
 
+        List<String> permisos = auth.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .filter(a -> a.startsWith("PERM_"))
+                .toList();
+
         return ResponseEntity.ok(Map.of(
                 "username", auth.getName(),
-                "rol", rol
+                "rol", rol,
+                "permisos", permisos
         ));
     }
+
 
     @GetMapping
     public ResponseEntity<List<UsuarioResponse>> listarTodos() {

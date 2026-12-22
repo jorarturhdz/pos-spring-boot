@@ -62,8 +62,7 @@ document.getElementById('pagoCon').addEventListener('keydown', function (e) {
 });
 
 
-
-
+let permisosUsuarioActual = [];
 
 async function cargarSesionUsuario() {
     try {
@@ -71,26 +70,40 @@ async function cargarSesionUsuario() {
         if (!resp.ok) return;
 
         const user = await resp.json();
-		rolUsuarioActual = user.rol;
-		
-        const etiquetaRol = user.rol === 'ROLE_ADMIN' ? 'Administrador' : 'Cajero';
-        document.getElementById('lblUsuarioInfo').textContent = `${user.username} (${etiquetaRol})`;
+        rolUsuarioActual = user.rol;
+        permisosUsuarioActual = user.permisos || [];
 
-        // Mostrar pestañas exclusivas solo si es ADMIN
-        if (user.rol === 'ROLE_ADMIN') {
-			
-			document.getElementById('btnTabInventario').classList.remove('d-none');
-			document.getElementById('btnTabUsuarios').classList.remove('d-none');
-			document.getElementById('cardGananciaNeta').classList.remove('d-none');
-			
-			
-           // document.getElementById('btnTabInventario').classList.remove('d-none');
-           // document.getElementById('btnTabCorte').classList.remove('d-none');
+        const nombreRol = user.rol.replace('ROLE_', '');
+        document.getElementById('lblUsuarioInfo').textContent = `${user.username} (${nombreRol})`;
+
+        // Mostrar botones y tarjetas según los permisos exactos del perfil
+        if (permisosUsuarioActual.includes('PERM_CAJA')) {
+            document.getElementById('btnTabCaja').classList.remove('d-none');
+        }
+        if (permisosUsuarioActual.includes('PERM_INVENTARIO')) {
+            document.getElementById('btnTabInventario').classList.remove('d-none');
+        }
+        if (permisosUsuarioActual.includes('PERM_CORTE')) {
+            document.getElementById('btnTabCorte').classList.remove('d-none');
+        }
+        if (permisosUsuarioActual.includes('PERM_GANANCIA')) {
+            document.getElementById('cardGananciaNeta').classList.remove('d-none');
+        }
+        if (permisosUsuarioActual.includes('PERM_USUARIOS')) {
+            document.getElementById('btnTabUsuarios').classList.remove('d-none');
+        }
+
+        // Abrir automáticamente la primera pestaña permitida (si no tiene permiso de Caja)
+        if (!permisosUsuarioActual.includes('PERM_CAJA')) {
+            if (permisosUsuarioActual.includes('PERM_INVENTARIO')) mostrarTab('inventario');
+            else if (permisosUsuarioActual.includes('PERM_CORTE')) mostrarTab('corte');
+            else if (permisosUsuarioActual.includes('PERM_USUARIOS')) mostrarTab('usuarios');
         }
     } catch (e) {
         console.error('Error cargando sesión:', e);
     }
 }
+
 
 
 // Detectar tecla Enter en el lector de código de barras
@@ -354,12 +367,13 @@ function imprimirTicketCorte() {
 	const fin = document.getElementById('corteFin').value.replace('T', ' ');
     const usuario = document.getElementById('lblUsuarioInfo').textContent;
 	
-	const bloqueGanancia = rolUsuarioActual === 'ROLE_ADMIN' ? `
+	const bloqueGanancia = permisosUsuarioActual.includes('PERM_GANANCIA') ? `
 	    <div class="d-flex justify-content-between fw-bold">
 	        <span>GANANCIA NETA:</span>
 	        <span>$${ultimoCorte.gananciaNeta.toFixed(2)}</span>
 	    </div>
 	` : '';
+
 
     document.getElementById('areaImpresionTicket').innerHTML = `
         <div class="text-center fw-bold">PUNTO DE VENTA POS</div>
@@ -384,39 +398,6 @@ function imprimirTicketCorte() {
     `;
 
     new bootstrap.Modal(document.getElementById('modalTicket')).show();
-}
-
-
-let listaProductos = [];
-
-async function cargarInventario() {
-    const resp = await fetch('/api/productos');
-    listaProductos = await resp.json();
-    const tbody = document.getElementById('tablaInventario');
-
-    tbody.innerHTML = listaProductos.map(p => {
-        const bajoStock = p.stockActual <= p.stockMinimo;
-        const badgeColor = bajoStock ? 'bg-danger' : 'bg-success';
-        return `
-            <tr>
-                <td><span class="badge bg-dark">${p.codigoBarras}</span></td>
-                <td>${p.nombre}</td>
-                <td>$${p.precioVenta.toFixed(2)}</td>
-                <td><span class="badge ${badgeColor}">${p.stockActual} uds</span></td>
-				<td>
-				    <button class="btn btn-sm btn-outline-warning text-dark me-1" onclick="abrirModalEditar(${p.id})">
-				        Editar
-				    </button>
-				    <button class="btn btn-sm btn-outline-primary me-1" onclick="verBarcode('${p.codigoBarras}', '${p.nombre}')">
-				        Código
-				    </button>
-				    <button class="btn btn-sm btn-outline-danger" onclick="eliminarProducto(${p.id}, '${p.nombre}')">
-				        Eliminar
-				    </button>
-				</td>
-            </tr>
-        `;
-    }).join('');
 }
 
 
@@ -514,9 +495,18 @@ async function cargarPerfiles() {
 
 async function guardarPerfil(e) {
     e.preventDefault();
+
+    const permisosSeleccionados = Array.from(document.querySelectorAll('.chk-permiso:checked'))
+        .map(chk => chk.value);
+
+    if (permisosSeleccionados.length === 0) {
+        return alert('Selecciona al menos un permiso para el perfil');
+    }
+
     const payload = {
         nombre: document.getElementById('perfilNombre').value.trim(),
-        descripcion: document.getElementById('perfilDesc').value.trim()
+        descripcion: document.getElementById('perfilDesc').value.trim(),
+        permisos: permisosSeleccionados
     };
 
     const resp = await fetch('/api/perfiles', {
@@ -529,10 +519,12 @@ async function guardarPerfil(e) {
     if (resp.ok) {
         document.getElementById('formPerfil').reset();
         cargarPerfiles();
+        alert(`Perfil ${data.nombre.replace('ROLE_', '')} creado con éxito`);
     } else {
         alert(`Error: ${data.mensaje}`);
     }
 }
+
 
 async function cargarUsuarios() {
     const resp = await fetch('/api/usuarios');
@@ -645,6 +637,45 @@ async function actualizarProducto(e) {
     }
 }
 
+let listaProductos = [];
+
+async function cargarInventario() {
+    const verInactivos = document.getElementById('chkVerInactivos').checked;
+    const url = verInactivos ? '/api/productos/inactivos' : '/api/productos';
+
+    const resp = await fetch(url);
+    listaProductos = await resp.json();
+    const tbody = document.getElementById('tablaInventario');
+
+    if (listaProductos.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">
+            No hay productos ${verInactivos ? 'eliminados' : 'activos'}
+        </td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = listaProductos.map(p => {
+        const bajoStock = p.stockActual <= p.stockMinimo;
+        const badgeColor = verInactivos ? 'bg-secondary' : (bajoStock ? 'bg-danger' : 'bg-success');
+
+        const acciones = verInactivos
+            ? `<button class="btn btn-sm btn-success fw-bold" onclick="reactivarProducto(${p.id})">Reactivar</button>`
+            : `<button class="btn btn-sm btn-outline-warning text-dark me-1" onclick="abrirModalEditar(${p.id})">Editar</button>
+               <button class="btn btn-sm btn-outline-primary me-1" onclick="verBarcode('${p.codigoBarras}', '${p.nombre}')">Código</button>
+               <button class="btn btn-sm btn-outline-danger" onclick="eliminarProducto(${p.id}, '${p.nombre}')">Eliminar</button>`;
+
+        return `
+            <tr>
+                <td><span class="badge bg-dark">${p.codigoBarras}</span></td>
+                <td>${p.nombre}</td>
+                <td>$${p.precioVenta.toFixed(2)}</td>
+                <td><span class="badge ${badgeColor}">${p.stockActual} uds</span></td>
+                <td>${acciones}</td>
+            </tr>
+        `;
+    }).join('');
+}
+
 async function eliminarProducto(id, nombre) {
     if (!confirm(`¿Seguro que deseas eliminar "${nombre}" del inventario?`)) return;
 
@@ -652,9 +683,20 @@ async function eliminarProducto(id, nombre) {
     if (resp.ok) {
         cargarInventario();
     } else {
-        alert('No se pudo eliminar el producto');
+        const data = await resp.json();
+        alert(`Error: ${data.mensaje || 'No se pudo eliminar el producto'}`);
     }
 }
+
+async function reactivarProducto(id) {
+    const resp = await fetch(`/api/productos/${id}/reactivar`, { method: 'PATCH' });
+    if (resp.ok) {
+        cargarInventario();
+    } else {
+        alert('No se pudo reactivar el producto');
+    }
+}
+
 
 
 

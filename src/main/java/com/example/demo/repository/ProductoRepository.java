@@ -14,4 +14,8 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
 
     @Query("SELECT p FROM Producto p WHERE p.activo = true AND p.stockActual <= p.stockMinimo")
     List<Producto> findProductosConBajoStock();
+    
+ // Agrega este método en ProductoRepository.java:
+    List<Producto> findByActivoFalse();
+
 }

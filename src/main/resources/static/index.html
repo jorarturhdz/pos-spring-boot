@@ -14,14 +14,11 @@
 	<nav class="navbar navbar-dark bg-dark px-4 mb-4">
 		<span class="navbar-brand fw-bold">Punto de Venta Spring Boot</span>
 		<div class="d-flex align-items-center">
-			<button class="btn btn-outline-light btn-sm me-2 active" id="btnTabCaja" onclick="mostrarTab('caja')">Caja /
-				Ventas</button>
-			<button class="btn btn-outline-light btn-sm me-2 d-none" id="btnTabInventario"
-				onclick="mostrarTab('inventario')">Inventario & Códigos</button>
-			<button class="btn btn-outline-light btn-sm me-2" id="btnTabCorte"
-				onclick="mostrarTab('corte')">Corte de Caja</button>
-							<button class="btn btn-outline-light btn-sm me-3 d-none" id="btnTabUsuarios" 
-							onclick="mostrarTab('usuarios')">Usuarios</button>
+			<button class="btn btn-outline-light btn-sm me-2 d-none" id="btnTabCaja" onclick="mostrarTab('caja')">Caja / Ventas</button>
+			<button class="btn btn-outline-light btn-sm me-2 d-none" id="btnTabInventario" onclick="mostrarTab('inventario')">Inventario & Códigos</button>
+			<button class="btn btn-outline-light btn-sm me-2 d-none" id="btnTabCorte" onclick="mostrarTab('corte')">Corte de Caja</button>
+			<button class="btn btn-outline-light btn-sm me-3 d-none" id="btnTabUsuarios" onclick="mostrarTab('usuarios')">Usuarios</button>
+
 
 			<span class="badge bg-warning text-dark me-3" id="lblUsuarioInfo">Cargando...</span>
 			<a href="/logout" class="btn btn-danger btn-sm">Salir</a>
@@ -105,7 +102,17 @@
 		<div id="tabInventario" class="row g-4 d-none">
 			<div class="col-md-4">
 				<div class="card shadow-sm">
-					<div class="card-header fw-bold bg-primary text-white">Nuevo Producto</div>
+					<div class="card-header fw-bold d-flex justify-content-between align-items-center">
+					    <span>Catálogo e Inventario</span>
+					    <div class="d-flex align-items-center gap-3">
+					        <div class="form-check form-switch mb-0">
+					            <input class="form-check-input" type="checkbox" id="chkVerInactivos" onchange="cargarInventario()">
+					            <label class="form-check-label small fw-normal" for="chkVerInactivos">Ver eliminados</label>
+					        </div>
+					        <button class="btn btn-sm btn-outline-primary" onclick="cargarInventario()">Actualizar</button>
+					    </div>
+					</div>
+
 					<div class="card-body">
 						<form id="formProducto" onsubmit="guardarProducto(event)">
 							<div class="mb-2">
@@ -270,17 +277,41 @@
 			    <div class="card shadow-sm mb-3">
 			        <div class="card-header fw-bold bg-secondary text-white">Nuevo Perfil / Rol</div>
 			        <div class="card-body">
-			            <form id="formPerfil" onsubmit="guardarPerfil(event)">
-			                <div class="mb-2">
-			                    <label class="form-label small fw-bold">Nombre del Perfil</label>
-			                    <input type="text" id="perfilNombre" class="form-control" placeholder="ej. SUPERVISOR" required>
-			                </div>
-			                <div class="mb-2">
-			                    <label class="form-label small fw-bold">Descripción</label>
-			                    <input type="text" id="perfilDesc" class="form-control" placeholder="ej. Supervisor de caja">
-			                </div>
-			                <button type="submit" class="btn btn-secondary btn-sm w-100 fw-bold">Agregar Perfil</button>
-			            </form>
+						<form id="formPerfil" onsubmit="guardarPerfil(event)">
+						    <div class="mb-2">
+						        <label class="form-label small fw-bold">Nombre del Perfil</label>
+						        <input type="text" id="perfilNombre" class="form-control" placeholder="ej. SUPERVISOR" required>
+						    </div>
+						    <div class="mb-2">
+						        <label class="form-label small fw-bold">Descripción</label>
+						        <input type="text" id="perfilDesc" class="form-control" placeholder="ej. Supervisor de turno">
+						    </div>
+						    <div class="mb-3">
+						        <label class="form-label small fw-bold d-block">Permisos de Acceso:</label>
+						        <div class="form-check">
+						            <input class="form-check-input chk-permiso" type="checkbox" value="PERM_CAJA" id="permCaja" checked>
+						            <label class="form-check-label small" for="permCaja">Caja / Cobrar Ventas</label>
+						        </div>
+						        <div class="form-check">
+						            <input class="form-check-input chk-permiso" type="checkbox" value="PERM_INVENTARIO" id="permInventario">
+						            <label class="form-check-label small" for="permInventario">Inventario & Productos</label>
+						        </div>
+						        <div class="form-check">
+						            <input class="form-check-input chk-permiso" type="checkbox" value="PERM_CORTE" id="permCorte" checked>
+						            <label class="form-check-label small" for="permCorte">Corte de Caja</label>
+						        </div>
+						        <div class="form-check">
+						            <input class="form-check-input chk-permiso" type="checkbox" value="PERM_GANANCIA" id="permGanancia">
+						            <label class="form-check-label small" for="permGanancia">Ver Ganancia Neta en Corte</label>
+						        </div>
+						        <div class="form-check">
+						            <input class="form-check-input chk-permiso" type="checkbox" value="PERM_USUARIOS" id="permUsuarios">
+						            <label class="form-check-label small" for="permUsuarios">Administrar Usuarios y Perfiles</label>
+						        </div>
+						    </div>
+						    <button type="submit" class="btn btn-secondary btn-sm w-100 fw-bold">Agregar Perfil</button>
+						</form>
+
 			        </div>
 			    </div>
 

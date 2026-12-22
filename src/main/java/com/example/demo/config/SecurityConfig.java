@@ -13,51 +13,31 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableWebSecurity
 public class SecurityConfig {
 
-    @Bean 
-    PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
+	@Bean
+	PasswordEncoder passwordEncoder() {
+		return new BCryptPasswordEncoder();
+	}
 
-    @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http
-            .csrf(csrf -> csrf.disable()) // Deshabilitado para facilitar llamadas fetch REST
-            .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin())) // Permite abrir /h2-console
-            .authorizeHttpRequests(auth -> auth
-                // Recursos estáticos y consola H2
-                .requestMatchers("/login.html","/webjars/**", "/styles.css", "/app.js", "/h2-console/**").permitAll()
-                
-                // Permisos de CAJERO y ADMIN
-                .requestMatchers(HttpMethod.GET, "/api/productos/barcode/**").hasAnyRole("CAJERO", "ADMIN")
-                .requestMatchers(HttpMethod.POST, "/api/ventas").hasAnyRole("CAJERO", "ADMIN")
-                .requestMatchers(HttpMethod.GET, "/api/usuarios/me").authenticated()
-                
-                // Permisos exclusivos de ADMIN
-                .requestMatchers("/api/productos/**").hasRole("ADMIN")
-                .requestMatchers("/api/ventas/corte-dia", "/api/ventas/hoy").hasAnyRole("CAJERO","ADMIN")
-                .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
-                .requestMatchers("/api/perfiles/**").hasRole("ADMIN")
+	@Bean
+	SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+		http.csrf(csrf -> csrf.disable()).headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
+				.authorizeHttpRequests(auth -> auth
+						.requestMatchers("/login.html", "/webjars/**", "/styles.css", "/app.js", "/h2-console/**")
+						.permitAll().requestMatchers(HttpMethod.GET, "/api/usuarios/me").authenticated()
 
-                
-                // Cualquier otra vista requiere estar autenticado
-                .anyRequest().authenticated()
-            )
-            .formLogin(form -> form 
-            		.loginPage("/login.html")
-            		.loginProcessingUrl("/login")
-            		.defaultSuccessUrl("/index.html",true)
-            		.failureUrl("/login.html?error=true")
-            		.permitAll()
-            )
-            .logout(logout -> logout
-            		.logoutUrl("/logout")
-            		.logoutSuccessUrl("/login.html?logout=true")
-            		.permitAll()
-            );
-            		//Customizer.withDefaults()) // Pantalla de login automática de Spring
-            //.logout(logout -> logout.logoutSuccessUrl("/login?logout").permitAll());
-        
+						// Permisos granulares por módulo
+						.requestMatchers(HttpMethod.GET, "/api/productos/barcode/**").hasAuthority("PERM_CAJA")
+						.requestMatchers(HttpMethod.POST, "/api/ventas").hasAuthority("PERM_CAJA")
+						.requestMatchers("/api/productos/**").hasAuthority("PERM_INVENTARIO")
+						.requestMatchers("/api/ventas/corte-dia", "/api/ventas/hoy").hasAuthority("PERM_CORTE")
+						.requestMatchers("/api/usuarios/**", "/api/perfiles/**").hasAuthority("PERM_USUARIOS")
 
-        return http.build();
-    }
+						.anyRequest().authenticated())
+				.formLogin(form -> form.loginPage("/login.html").loginProcessingUrl("/login")
+						.defaultSuccessUrl("/index.html", true).failureUrl("/login.html?error=true").permitAll())
+				.logout(logout -> logout.logoutUrl("/logout").logoutSuccessUrl("/login.html?logout=true").permitAll());
+
+		return http.build();
+	}
+
 }

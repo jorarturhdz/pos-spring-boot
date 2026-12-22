@@ -1,47 +1,30 @@
 package com.example.demo.config;
 
 import com.example.demo.model.Perfil;
-//import com.example.demo.model.Usuario;
 import com.example.demo.repository.PerfilRepository;
-//import com.example.demo.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
+import java.util.List;
 import org.springframework.boot.CommandLineRunner;
-//import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
 public class DataInitializer implements CommandLineRunner {
-
-//    private final UsuarioRepository usuarioRepository;
-//    private final PasswordEncoder passwordEncoder;
     
     private final PerfilRepository perfilRepository;
 
     @Override
-    public void run(String... args) {
+    public void run(String... args) {    	
     	
-    	// Agrega private final PerfilRepository perfilRepository; en DataInitializer y dentro de run():
-    	if (perfilRepository.count() == 0) {
-    	    perfilRepository.save(Perfil.builder().nombre("ROLE_ADMIN").descripcion("Administrador - Acceso total").build());
-    	    perfilRepository.save(Perfil.builder().nombre("ROLE_CAJERO").descripcion("Cajero - Caja y Corte de turno").build());
-    	}
+    	Perfil adminPerfil = perfilRepository.findByNombre("ROLE_ADMIN")
+    	        .orElse(Perfil.builder().nombre("ROLE_ADMIN").descripcion("Administrador - Acceso total").build());
+    	adminPerfil.setPermisos(List.of("PERM_CAJA", "PERM_INVENTARIO", "PERM_CORTE", "PERM_GANANCIA", "PERM_USUARIOS"));
+    	perfilRepository.save(adminPerfil);
 
-    	
-        /*if (usuarioRepository.count() == 0) {
-            usuarioRepository.save(Usuario.builder()
-                    .username("admin")
-                    .password(passwordEncoder.encode("admin123"))
-                    .nombreCompleto("Administrador General")
-                    .rol("ROLE_ADMIN")
-                    .build());
+    	Perfil cajeroPerfil = perfilRepository.findByNombre("ROLE_CAJERO")
+    	        .orElse(Perfil.builder().nombre("ROLE_CAJERO").descripcion("Cajero - Caja y Corte de turno").build());
+    	cajeroPerfil.setPermisos(List.of("PERM_CAJA", "PERM_CORTE"));
+    	perfilRepository.save(cajeroPerfil);
 
-            usuarioRepository.save(Usuario.builder()
-                    .username("cajero")
-                    .password(passwordEncoder.encode("cajero123"))
-                    .nombreCompleto("Cajero Turno Matutino")
-                    .rol("ROLE_CAJERO")
-                    .build());
-        }*/
     }
 }

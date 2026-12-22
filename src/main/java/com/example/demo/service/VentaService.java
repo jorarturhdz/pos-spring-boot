@@ -9,7 +9,6 @@ import com.example.demo.model.Venta;
 import com.example.demo.repository.ProductoRepository;
 import com.example.demo.repository.VentaRepository;
 import lombok.RequiredArgsConstructor;
-
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -103,16 +102,18 @@ public class VentaService {
 	    }
 	    
 	    Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-	    boolean esAdmin = auth != null && auth.getAuthorities().stream()
-	            .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-		
-		return new CorteCajaResponse(
-				ventasHoy.size(), 
-				ingresoTotal,
-				efectivo, 
-				tarjeta, 
-				transferencia, 
-				esAdmin ? gananciaNeta : BigDecimal.ZERO);
+	    boolean puedeVerGanancia = auth != null && auth.getAuthorities().stream()
+	            .anyMatch(a -> a.getAuthority().equals("PERM_GANANCIA"));
+
+	    return new CorteCajaResponse(
+	    	ventasHoy.size(),
+	        ingresoTotal,
+	        efectivo,
+	        tarjeta,
+	        transferencia,
+	        puedeVerGanancia ? gananciaNeta : BigDecimal.ZERO
+	    );
+
 		
 	}
 

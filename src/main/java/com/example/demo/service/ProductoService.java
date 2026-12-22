@@ -55,11 +55,32 @@ public class ProductoService {
         return productoRepository.save(existente);
     }
 
+
+    @Transactional(readOnly = true)
+    public List<Producto> listarInactivos() {
+        return productoRepository.findByActivoFalse();
+    }
+
     @Transactional
     public void eliminarLogico(Long id) {
         Producto existente = productoRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Producto no encontrado con ID: " + id));
+
+        if (existente.getStockActual() > 0) {
+            throw new RuntimeException("No se puede eliminar '" + existente.getNombre() + 
+                    "' porque aún tiene " + existente.getStockActual() + " unidades en stock.");
+        }
+
         existente.setActivo(false);
         productoRepository.save(existente);
     }
+
+    @Transactional
+    public void reactivar(Long id) {
+        Producto existente = productoRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Producto no encontrado con ID: " + id));
+        existente.setActivo(true);
+        productoRepository.save(existente);
+    }
+
 }

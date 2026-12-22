@@ -59,4 +59,16 @@ public class ProductoController {
         productoService.eliminarLogico(id);
         return ResponseEntity.noContent().build();
     }
+    
+    @GetMapping("/inactivos")
+    public ResponseEntity<List<Producto>> listarInactivos() {
+        return ResponseEntity.ok(productoService.listarInactivos());
+    }
+
+    @PatchMapping("/{id}/reactivar")
+    public ResponseEntity<Void> reactivar(@PathVariable Long id) {
+        productoService.reactivar(id);
+        return ResponseEntity.noContent().build();
+    }
+
 }
