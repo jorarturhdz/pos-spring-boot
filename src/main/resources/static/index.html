@@ -18,7 +18,7 @@
 				Ventas</button>
 			<button class="btn btn-outline-light btn-sm me-2 d-none" id="btnTabInventario"
 				onclick="mostrarTab('inventario')">Inventario & Códigos</button>
-			<button class="btn btn-outline-light btn-sm me-3 d-none" id="btnTabCorte"
+			<button class="btn btn-outline-light btn-sm me-2" id="btnTabCorte"
 				onclick="mostrarTab('corte')">Corte de Caja</button>
 							<button class="btn btn-outline-light btn-sm me-3 d-none" id="btnTabUsuarios" 
 							onclick="mostrarTab('usuarios')">Usuarios</button>
@@ -171,13 +171,32 @@
 		</div>
 		<!-- SECCIÓN 3: CORTE DE CAJA E HISTORIAL -->
 		<div id="tabCorte" class="d-none">
-			<div class="d-flex justify-content-between align-items-center mb-3">
+			<div class="card shadow-sm mb-4">
+			    <div class="card-body">
+			        <div class="row g-3 align-items-end">
+			            <div class="col-md-4">
+			                <label class="form-label small fw-bold">Inicio del Turno / Intervalo</label>
+			                <input type="datetime-local" id="corteInicio" class="form-control">
+			            </div>
+			            <div class="col-md-4">
+			                <label class="form-label small fw-bold">Fin del Turno / Intervalo</label>
+			                <input type="datetime-local" id="corteFin" class="form-control">
+			            </div>
+			            <div class="col-md-4 d-flex gap-2">
+			                <button class="btn btn-primary w-100 fw-bold" onclick="cargarCorteCaja()">Consultar Turno</button>
+			                <button class="btn btn-dark w-100 fw-bold" onclick="imprimirTicketCorte()">Imprimir Corte</button>
+			            </div>
+			        </div>
+			    </div>
+			</div>
+
+			<!--<div class="d-flex justify-content-between align-items-center mb-3">
 			    <h4 class="fw-bold mb-0">Corte de Caja del Día</h4>
 			    <div>
 			        <button class="btn btn-dark btn-sm me-2" onclick="imprimirTicketCorte()">Imprimir Corte</button>
 			        <button class="btn btn-primary btn-sm" onclick="cargarCorteCaja()">Actualizar Corte</button>
 			    </div>
-			</div>
+			</div>-->
 
 
 			<div class="row g-3 mb-4">
@@ -190,7 +209,7 @@
 						</div>
 					</div>
 				</div>
-				<div class="col-md-3">
+				<div class="col-md-3 d-none" id="cardGananciaNeta">
 					<div class="card shadow-sm border-success">
 						<div class="card-body">
 							<div class="text-muted small fw-bold text-uppercase">Ganancia Neta</div>
@@ -246,35 +265,52 @@
 		
 		<!-- SECCIÓN 4: GESTIÓN DE USUARIOS Y ROLES -->
 		<div id="tabUsuarios" class="row g-4 d-none">
-		    <div class="col-md-4">
-		        <div class="card shadow-sm">
-		            <div class="card-header fw-bold bg-dark text-white">Nuevo Usuario</div>
-		            <div class="card-body">
-		                <form id="formUsuario" onsubmit="guardarUsuario(event)">
-		                    <div class="mb-2">
-		                        <label class="form-label small fw-bold">Usuario (Login)</label>
-		                        <input type="text" id="usrUsername" class="form-control" placeholder="ej. cajero2" required>
-		                    </div>
-		                    <div class="mb-2">
-		                        <label class="form-label small fw-bold">Nombre Completo</label>
-		                        <input type="text" id="usrNombre" class="form-control" placeholder="ej. Juan Pérez" required>
-		                    </div>
-		                    <div class="mb-2">
-		                        <label class="form-label small fw-bold">Contraseña</label>
-		                        <input type="password" id="usrPassword" class="form-control" required>
-		                    </div>
-		                    <div class="mb-3">
-		                        <label class="form-label small fw-bold">Rol / Permisos</label>
-		                        <select id="usrRol" class="form-select">
-		                            <option value="ROLE_CAJERO">Cajero (Solo Caja y Escáner)</option>
-		                            <option value="ROLE_ADMIN">Administrador (Acceso Total)</option>
-		                        </select>
-		                    </div>
-		                    <button type="submit" class="btn btn-dark w-100 fw-bold">Crear Usuario</button>
-		                </form>
-		            </div>
-		        </div>
-		    </div>
+			<div class="col-md-4">
+			    <!-- TARJETA 1: NUEVO PERFIL -->
+			    <div class="card shadow-sm mb-3">
+			        <div class="card-header fw-bold bg-secondary text-white">Nuevo Perfil / Rol</div>
+			        <div class="card-body">
+			            <form id="formPerfil" onsubmit="guardarPerfil(event)">
+			                <div class="mb-2">
+			                    <label class="form-label small fw-bold">Nombre del Perfil</label>
+			                    <input type="text" id="perfilNombre" class="form-control" placeholder="ej. SUPERVISOR" required>
+			                </div>
+			                <div class="mb-2">
+			                    <label class="form-label small fw-bold">Descripción</label>
+			                    <input type="text" id="perfilDesc" class="form-control" placeholder="ej. Supervisor de caja">
+			                </div>
+			                <button type="submit" class="btn btn-secondary btn-sm w-100 fw-bold">Agregar Perfil</button>
+			            </form>
+			        </div>
+			    </div>
+
+			    <!-- TARJETA 2: NUEVO USUARIO -->
+			    <div class="card shadow-sm">
+			        <div class="card-header fw-bold bg-dark text-white">Nuevo Usuario</div>
+			        <div class="card-body">
+			            <form id="formUsuario" onsubmit="guardarUsuario(event)">
+			                <div class="mb-2">
+			                    <label class="form-label small fw-bold">Usuario (Login)</label>
+			                    <input type="text" id="usrUsername" class="form-control" placeholder="ej. cajero2" required>
+			                </div>
+			                <div class="mb-2">
+			                    <label class="form-label small fw-bold">Nombre Completo</label>
+			                    <input type="text" id="usrNombre" class="form-control" placeholder="ej. Juan Pérez" required>
+			                </div>
+			                <div class="mb-2">
+			                    <label class="form-label small fw-bold">Contraseña</label>
+			                    <input type="password" id="usrPassword" class="form-control" required>
+			                </div>
+			                <div class="mb-3">
+			                    <label class="form-label small fw-bold">Perfil / Permisos</label>
+			                    <select id="usrRol" class="form-select" required></select>
+			                </div>
+			                <button type="submit" class="btn btn-dark w-100 fw-bold">Crear Usuario</button>
+			            </form>
+			        </div>
+			    </div>
+			</div>
+
 
 		    <div class="col-md-8">
 		        <div class="card shadow-sm">

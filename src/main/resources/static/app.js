@@ -1,9 +1,24 @@
 let carrito = [];
 
+let rolUsuarioActual = 'ROLE_CAJERO';
 
 let timerEscaneo = null;
 
 document.addEventListener('DOMContentLoaded', cargarSesionUsuario);
+
+
+function inicializarFechasCorte() {
+    const ahora = new Date();
+    const offset = ahora.getTimezoneOffset() * 60000;
+    const hoyLocal = new Date(ahora - offset).toISOString().slice(0, 10);
+
+    if (!document.getElementById('corteInicio').value) {
+        document.getElementById('corteInicio').value = `${hoyLocal}T00:00`;
+    }
+    if (!document.getElementById('corteFin').value) {
+        document.getElementById('corteFin').value = `${hoyLocal}T23:59`;
+    }
+}
 
 
 // 1. Búsqueda automática al dejar de escribir (350ms) sin dar clic en "Agregar"
@@ -56,13 +71,21 @@ async function cargarSesionUsuario() {
         if (!resp.ok) return;
 
         const user = await resp.json();
+		rolUsuarioActual = user.rol;
+		
         const etiquetaRol = user.rol === 'ROLE_ADMIN' ? 'Administrador' : 'Cajero';
         document.getElementById('lblUsuarioInfo').textContent = `${user.username} (${etiquetaRol})`;
 
         // Mostrar pestañas exclusivas solo si es ADMIN
         if (user.rol === 'ROLE_ADMIN') {
-            document.getElementById('btnTabInventario').classList.remove('d-none');
-            document.getElementById('btnTabCorte').classList.remove('d-none');
+			
+			document.getElementById('btnTabInventario').classList.remove('d-none');
+			document.getElementById('btnTabUsuarios').classList.remove('d-none');
+			document.getElementById('cardGananciaNeta').classList.remove('d-none');
+			
+			
+           // document.getElementById('btnTabInventario').classList.remove('d-none');
+           // document.getElementById('btnTabCorte').classList.remove('d-none');
         }
     } catch (e) {
         console.error('Error cargando sesión:', e);
@@ -80,24 +103,7 @@ document.getElementById('inputBarcode').addEventListener('keypress', function(e)
 });
 */
 
-async function cargarSesionUsuario() {
-    try {
-        const resp = await fetch('/api/usuarios/me');
-        if (!resp.ok) return;
 
-        const user = await resp.json();
-        const etiquetaRol = user.rol === 'ROLE_ADMIN' ? 'Administrador' : 'Cajero';
-        document.getElementById('lblUsuarioInfo').textContent = `${user.username} (${etiquetaRol})`;
-
-        if (user.rol === 'ROLE_ADMIN') {
-            document.getElementById('btnTabInventario').classList.remove('d-none');
-            document.getElementById('btnTabCorte').classList.remove('d-none');
-            document.getElementById('btnTabUsuarios').classList.remove('d-none');
-        }
-    } catch (e) {
-        console.error('Error cargando sesión:', e);
-    }
-}
 
 function mostrarTab(tab) {
     document.getElementById('tabCaja').classList.toggle('d-none', tab !== 'caja');
@@ -111,9 +117,14 @@ function mostrarTab(tab) {
     document.getElementById('btnTabUsuarios').classList.toggle('active', tab === 'usuarios');
 
     if (tab === 'inventario') cargarInventario();
-    if (tab === 'corte') cargarCorteCaja();
-    if (tab === 'usuarios') cargarUsuarios();
+    if (tab === 'corte') cargarCorteCaja();   
     if (tab === 'caja') document.getElementById('inputBarcode').focus();
+	
+	if (tab === 'usuarios') {
+	    cargarPerfiles();
+	    cargarUsuarios();
+	}
+
 }
 
 
@@ -339,14 +350,23 @@ function mostrarTicketVenta(venta, pagoCon) {
 function imprimirTicketCorte() {
     if (!ultimoCorte) return alert('Primero actualiza el corte de caja');
 
-    const fecha = new Date().toLocaleString();
+	const inicio = document.getElementById('corteInicio').value.replace('T', ' ');
+	const fin = document.getElementById('corteFin').value.replace('T', ' ');
     const usuario = document.getElementById('lblUsuarioInfo').textContent;
+	
+	const bloqueGanancia = rolUsuarioActual === 'ROLE_ADMIN' ? `
+	    <div class="d-flex justify-content-between fw-bold">
+	        <span>GANANCIA NETA:</span>
+	        <span>$${ultimoCorte.gananciaNeta.toFixed(2)}</span>
+	    </div>
+	` : '';
 
     document.getElementById('areaImpresionTicket').innerHTML = `
         <div class="text-center fw-bold">PUNTO DE VENTA POS</div>
         <div class="text-center small">CORTE DE CAJA DIARIO</div>
         <div class="ticket-linea"></div>
-        <div><strong>Fecha Corte:</strong> ${fecha}</div>
+		<div><strong>Desde:</strong> ${inicio}</div>
+		<div><strong>Hasta:</strong> ${fin}</div>
         <div><strong>Generó:</strong> ${usuario}</div>
         <div><strong>Tickets Emitidos:</strong> ${ultimoCorte.totalVentas}</div>
         <div class="ticket-linea"></div>
@@ -358,10 +378,7 @@ function imprimirTicketCorte() {
             <span>INGRESO TOTAL:</span>
             <span>$${ultimoCorte.ingresoTotal.toFixed(2)}</span>
         </div>
-        <div class="d-flex justify-content-between fw-bold">
-            <span>GANANCIA NETA:</span>
-            <span>$${ultimoCorte.gananciaNeta.toFixed(2)}</span>
-        </div>
+        ${bloqueGanancia}
         <div class="ticket-linea"></div>
         <div class="text-center small mt-2">Fin del reporte</div>
     `;
@@ -386,14 +403,17 @@ async function cargarInventario() {
                 <td>${p.nombre}</td>
                 <td>$${p.precioVenta.toFixed(2)}</td>
                 <td><span class="badge ${badgeColor}">${p.stockActual} uds</span></td>
-                <td>
-                    <button class="btn btn-sm btn-outline-warning text-dark me-1" onclick="abrirModalEditar(${p.id})">
-                        Editar
-                    </button>
-                    <button class="btn btn-sm btn-outline-primary" onclick="verBarcode('${p.codigoBarras}', '${p.nombre}')">
-                        Código
-                    </button>
-                </td>
+				<td>
+				    <button class="btn btn-sm btn-outline-warning text-dark me-1" onclick="abrirModalEditar(${p.id})">
+				        Editar
+				    </button>
+				    <button class="btn btn-sm btn-outline-primary me-1" onclick="verBarcode('${p.codigoBarras}', '${p.nombre}')">
+				        Código
+				    </button>
+				    <button class="btn btn-sm btn-outline-danger" onclick="eliminarProducto(${p.id}, '${p.nombre}')">
+				        Eliminar
+				    </button>
+				</td>
             </tr>
         `;
     }).join('');
@@ -434,14 +454,21 @@ function verBarcode(codigo, nombre) {
 }
 
 async function cargarCorteCaja() {
+	
+	inicializarFechasCorte();
+	const inicio = document.getElementById('corteInicio').value;
+	const fin = document.getElementById('corteFin').value;
+	
+	const query = `?inicio=${encodeURIComponent(inicio)}&fin=${encodeURIComponent(fin)}`;
+	
     const [respCorte, respVentas] = await Promise.all([
-        fetch('/api/ventas/corte-dia'),
-        fetch('/api/ventas/hoy')
+        fetch(`/api/ventas/corte-dia${query}`),
+        fetch(`/api/ventas/hoy${query}`)
     ]);
 
-    const corte = await respCorte.json();
-	ultimoCorte = corte;
+    const corte = await respCorte.json();	
     const ventas = await respVentas.json();
+	ultimoCorte = corte;
 
     document.getElementById('corteIngreso').textContent = `$${corte.ingresoTotal.toFixed(2)}`;
     document.getElementById('corteTickets').textContent = corte.totalVentas;
@@ -471,6 +498,42 @@ async function cargarCorteCaja() {
     }).join('');
 }
 
+
+async function cargarPerfiles() {
+    const resp = await fetch('/api/perfiles');
+    if (!resp.ok) return;
+    const perfiles = await resp.json();
+
+    const select = document.getElementById('usrRol');
+    select.innerHTML = perfiles.map(p => {
+        const nombreLimpio = p.nombre.replace('ROLE_', '');
+        const texto = p.descripcion ? `${nombreLimpio} (${p.descripcion})` : nombreLimpio;
+        return `<option value="${p.nombre}">${texto}</option>`;
+    }).join('');
+}
+
+async function guardarPerfil(e) {
+    e.preventDefault();
+    const payload = {
+        nombre: document.getElementById('perfilNombre').value.trim(),
+        descripcion: document.getElementById('perfilDesc').value.trim()
+    };
+
+    const resp = await fetch('/api/perfiles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+    const data = await resp.json();
+
+    if (resp.ok) {
+        document.getElementById('formPerfil').reset();
+        cargarPerfiles();
+    } else {
+        alert(`Error: ${data.mensaje}`);
+    }
+}
+
 async function cargarUsuarios() {
     const resp = await fetch('/api/usuarios');
     const usuarios = await resp.json();
@@ -478,7 +541,7 @@ async function cargarUsuarios() {
 
     tbody.innerHTML = usuarios.map(u => {
         const badgeRol = u.rol === 'ROLE_ADMIN' ? 'bg-primary' : 'bg-secondary';
-        const nombreRol = u.rol === 'ROLE_ADMIN' ? 'Administrador' : 'Cajero';
+        const nombreRol = u.rol.replace('ROLE_', '');
         const badgeEstado = u.activo ? 'bg-success' : 'bg-danger';
         const textoEstado = u.activo ? 'Activo' : 'Inactivo';
         const btnTexto = u.activo ? 'Desactivar' : 'Activar';
@@ -499,6 +562,8 @@ async function cargarUsuarios() {
         `;
     }).join('');
 }
+
+
 
 async function guardarUsuario(e) {
     e.preventDefault();
@@ -579,6 +644,18 @@ async function actualizarProducto(e) {
         alert(`Error: ${data.mensaje || 'No se pudo actualizar el producto'}`);
     }
 }
+
+async function eliminarProducto(id, nombre) {
+    if (!confirm(`¿Seguro que deseas eliminar "${nombre}" del inventario?`)) return;
+
+    const resp = await fetch(`/api/productos/${id}`, { method: 'DELETE' });
+    if (resp.ok) {
+        cargarInventario();
+    } else {
+        alert('No se pudo eliminar el producto');
+    }
+}
+
 
 
 

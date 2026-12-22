@@ -34,8 +34,9 @@ public class SecurityConfig {
                 
                 // Permisos exclusivos de ADMIN
                 .requestMatchers("/api/productos/**").hasRole("ADMIN")
-                .requestMatchers("/api/ventas/corte-dia", "/api/ventas/hoy").hasRole("ADMIN")
+                .requestMatchers("/api/ventas/corte-dia", "/api/ventas/hoy").hasAnyRole("CAJERO","ADMIN")
                 .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
+                .requestMatchers("/api/perfiles/**").hasRole("ADMIN")
 
                 
                 // Cualquier otra vista requiere estar autenticado

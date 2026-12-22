@@ -6,10 +6,13 @@ import com.example.demo.model.Venta;
 import com.example.demo.service.VentaService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
@@ -30,12 +33,18 @@ public class VentaController {
     }
     
     @GetMapping("/hoy")
-    public ResponseEntity<List<Venta>> listarVentasDeHoy(){
-    	return ResponseEntity.ok(ventaService.listarVentasDeHoy());
+    public ResponseEntity<List<Venta>> listarVentasDeHoy(
+    		@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime inicio,
+    		@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fin
+    		){
+    	return ResponseEntity.ok(ventaService.listarVentasDeHoy(inicio, fin));
     }
     
     @GetMapping("/corte-dia")
-    public ResponseEntity<CorteCajaResponse> obtenerCorteDelDia(){
-    	return ResponseEntity.ok(ventaService.generarCorteDelDia());
+    public ResponseEntity<CorteCajaResponse> obtenerCorteDelDia(
+    		@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime inicio,
+    		@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fin
+    		){
+    	return ResponseEntity.ok(ventaService.generarCorteDelDia(inicio, fin));
     }
 }

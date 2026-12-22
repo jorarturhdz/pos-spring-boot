@@ -9,6 +9,9 @@ import com.example.demo.model.Venta;
 import com.example.demo.repository.ProductoRepository;
 import com.example.demo.repository.VentaRepository;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
@@ -66,16 +69,17 @@ public class VentaService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<Venta> listarVentasDeHoy() {
-		LocalDateTime inicio = LocalDate.now().atStartOfDay();
-		LocalDateTime fin = LocalDate.now().atTime(LocalTime.MAX);
-		return ventaRepository.findByFechaHoraBetweenOrderByFechaHoraDesc(inicio, fin);
+	public List<Venta> listarVentasDeHoy(LocalDateTime inicio, LocalDateTime fin) {
+		LocalDateTime fechaInicio = (inicio != null) ? inicio :  LocalDate.now().atStartOfDay();
+		LocalDateTime fechaFin = (fin != null) ? fin : LocalDate.now().atTime(LocalTime.MAX);
+		return ventaRepository.findByFechaHoraBetweenOrderByFechaHoraDesc(fechaInicio, fechaFin);
 	}
 
 	@Transactional(readOnly = true)
-	public CorteCajaResponse generarCorteDelDia() {
+	public CorteCajaResponse generarCorteDelDia(LocalDateTime inicio, LocalDateTime fin) {
 		
-		List<Venta> ventasHoy = listarVentasDeHoy();
+				
+		List<Venta> ventasHoy = listarVentasDeHoy(inicio, fin);
 		
 		BigDecimal ingresoTotal = BigDecimal.ZERO;
 	    BigDecimal efectivo = BigDecimal.ZERO;
@@ -97,13 +101,18 @@ public class VentaService {
 	    		gananciaNeta = gananciaNeta.add(utilidadUnitaria.multiply(BigDecimal.valueOf(dt.getCantidad())));
 	    	}
 	    }
+	    
+	    Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+	    boolean esAdmin = auth != null && auth.getAuthorities().stream()
+	            .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
 		
-		return new CorteCajaResponse(ventasHoy.size()
-				, ingresoTotal,
+		return new CorteCajaResponse(
+				ventasHoy.size(), 
+				ingresoTotal,
 				efectivo, 
 				tarjeta, 
 				transferencia, 
-				gananciaNeta);
+				esAdmin ? gananciaNeta : BigDecimal.ZERO);
 		
 	}
 
