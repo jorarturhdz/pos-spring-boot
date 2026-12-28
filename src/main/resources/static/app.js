@@ -22,7 +22,7 @@ function inicializarFechasCorte() {
 
 
 // 1. Búsqueda automática al dejar de escribir (350ms) sin dar clic en "Agregar"
-document.getElementById('inputBarcode').addEventListener('input', function () {
+document.getElementById('inputBarcode').addEventListener('input', function() {
     clearTimeout(timerEscaneo);
     const codigo = this.value.trim();
     if (codigo.length >= 3) {
@@ -33,7 +33,7 @@ document.getElementById('inputBarcode').addEventListener('input', function () {
 });
 
 // 2. Si presiona Enter: si hay texto busca; si está vacío y hay carrito, cobra o pide efectivo
-document.getElementById('inputBarcode').addEventListener('keydown', function (e) {
+document.getElementById('inputBarcode').addEventListener('keydown', function(e) {
     if (e.key === 'Enter') {
         e.preventDefault();
         clearTimeout(timerEscaneo);
@@ -54,7 +54,7 @@ document.getElementById('inputBarcode').addEventListener('keydown', function (e)
 });
 
 // 3. Presionar Enter en "Pago con ($)" cobra inmediatamente
-document.getElementById('pagoCon').addEventListener('keydown', function (e) {
+document.getElementById('pagoCon').addEventListener('keydown', function(e) {
     if (e.key === 'Enter') {
         e.preventDefault();
         procesarVenta();
@@ -130,13 +130,13 @@ function mostrarTab(tab) {
     document.getElementById('btnTabUsuarios').classList.toggle('active', tab === 'usuarios');
 
     if (tab === 'inventario') cargarInventario();
-    if (tab === 'corte') cargarCorteCaja();   
+    if (tab === 'corte') cargarCorteCaja();
     if (tab === 'caja') document.getElementById('inputBarcode').focus();
-	
-	if (tab === 'usuarios') {
-	    cargarPerfiles();
-	    cargarUsuarios();
-	}
+
+    if (tab === 'usuarios') {
+        cargarPerfiles();
+        cargarUsuarios();
+    }
 
 }
 
@@ -363,11 +363,11 @@ function mostrarTicketVenta(venta, pagoCon) {
 function imprimirTicketCorte() {
     if (!ultimoCorte) return alert('Primero actualiza el corte de caja');
 
-	const inicio = document.getElementById('corteInicio').value.replace('T', ' ');
-	const fin = document.getElementById('corteFin').value.replace('T', ' ');
+    const inicio = document.getElementById('corteInicio').value.replace('T', ' ');
+    const fin = document.getElementById('corteFin').value.replace('T', ' ');
     const usuario = document.getElementById('lblUsuarioInfo').textContent;
-	
-	const bloqueGanancia = permisosUsuarioActual.includes('PERM_GANANCIA') ? `
+
+    const bloqueGanancia = permisosUsuarioActual.includes('PERM_GANANCIA') ? `
 	    <div class="d-flex justify-content-between fw-bold">
 	        <span>GANANCIA NETA:</span>
 	        <span>$${ultimoCorte.gananciaNeta.toFixed(2)}</span>
@@ -435,21 +435,21 @@ function verBarcode(codigo, nombre) {
 }
 
 async function cargarCorteCaja() {
-	
-	inicializarFechasCorte();
-	const inicio = document.getElementById('corteInicio').value;
-	const fin = document.getElementById('corteFin').value;
-	
-	const query = `?inicio=${encodeURIComponent(inicio)}&fin=${encodeURIComponent(fin)}`;
-	
+
+    inicializarFechasCorte();
+    const inicio = document.getElementById('corteInicio').value;
+    const fin = document.getElementById('corteFin').value;
+
+    const query = `?inicio=${encodeURIComponent(inicio)}&fin=${encodeURIComponent(fin)}`;
+
     const [respCorte, respVentas] = await Promise.all([
         fetch(`/api/ventas/corte-dia${query}`),
         fetch(`/api/ventas/hoy${query}`)
     ]);
 
-    const corte = await respCorte.json();	
+    const corte = await respCorte.json();
     const ventas = await respVentas.json();
-	ultimoCorte = corte;
+    ultimoCorte = corte;
 
     document.getElementById('corteIngreso').textContent = `$${corte.ingresoTotal.toFixed(2)}`;
     document.getElementById('corteTickets').textContent = corte.totalVentas;
@@ -696,6 +696,92 @@ async function reactivarProducto(id) {
         alert('No se pudo reactivar el producto');
     }
 }
+
+let productoVerificadoActual = null;
+let timerVerifCaja = null;
+
+// Atajo de teclado F2 para abrir el verificador rápido desde cualquier parte de la caja
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'F2' && !document.getElementById('tabCaja').classList.contains('d-none')) {
+        e.preventDefault();
+        abrirVerificadorCaja();
+    }
+});
+
+function abrirVerificadorCaja() {
+    productoVerificadoActual = null;
+    const input = document.getElementById('inputVerifCaja');
+    input.value = '';
+    mostrarEstadoVerifCaja('espera');
+
+    const modalEl = document.getElementById('modalVerificadorCaja');
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    modal.show();
+
+    modalEl.addEventListener('shown.bs.modal', () => input.focus(), { once: true });
+    modalEl.addEventListener('hidden.bs.modal', () => document.getElementById('inputBarcode').focus(), { once: true });
+}
+
+document.getElementById('inputVerifCaja').addEventListener('input', function() {
+    clearTimeout(timerVerifCaja);
+    const codigo = this.value.trim();
+    if (codigo.length >= 3) {
+        timerVerifCaja = setTimeout(() => consultarPrecioEnCaja(codigo), 350);
+    }
+});
+
+document.getElementById('inputVerifCaja').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        clearTimeout(timerVerifCaja);
+        const codigo = this.value.trim();
+        if (codigo) consultarPrecioEnCaja(codigo);
+    }
+});
+
+async function consultarPrecioEnCaja(codigo) {
+    const input = document.getElementById('inputVerifCaja');
+    input.value = '';
+
+    try {
+        const resp = await fetch(`/api/productos/barcode/${encodeURIComponent(codigo)}`);
+        if (!resp.ok) throw new Error('No encontrado');
+
+        const prod = await resp.json();
+        productoVerificadoActual = prod;
+
+        document.getElementById('vcCodigo').textContent = prod.codigoBarras;
+        document.getElementById('vcNombre').textContent = prod.nombre;
+        document.getElementById('vcDesc').textContent = prod.descripcion || '';
+        document.getElementById('vcPrecio').textContent = `$${prod.precioVenta.toFixed(2)}`;
+        document.getElementById('vcStock').innerHTML = prod.stockActual > 0
+            ? `<span class="text-success">Disponible: ${prod.stockActual} unidades</span>`
+            : `<span class="text-danger">Sin existencias</span>`;
+
+        mostrarEstadoVerifCaja('resultado');
+    } catch (err) {
+        productoVerificadoActual = null;
+        mostrarEstadoVerifCaja('error');
+    } finally {
+        input.focus();
+    }
+}
+
+function mostrarEstadoVerifCaja(estado) {
+    document.getElementById('verifCajaEspera').classList.toggle('d-none', estado !== 'espera');
+    document.getElementById('verifCajaResultado').classList.toggle('d-none', estado !== 'resultado');
+    document.getElementById('verifCajaError').classList.toggle('d-none', estado !== 'error');
+}
+
+function agregarDesdeVerificador() {
+    if (!productoVerificadoActual) return;
+    const codigo = productoVerificadoActual.codigoBarras;
+
+    bootstrap.Modal.getInstance(document.getElementById('modalVerificadorCaja')).hide();
+    document.getElementById('inputBarcode').value = codigo;
+    escanearProducto();
+}
+
 
 
 

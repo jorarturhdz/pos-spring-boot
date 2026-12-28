@@ -32,8 +32,12 @@
 			<div class="col-md-8">
 				<div class="card shadow-sm">
 					<div class="card-body">
-						<label class="form-label fw-bold text-muted">Escanear o escribir Código de Barras (Presiona
-							Enter)</label>
+						<div class="d-flex justify-content-between align-items-center mb-2">
+						    <label class="form-label fw-bold text-muted mb-0">Escanear o escribir Código de Barras (Presiona Enter)</label>
+						    <button type="button" class="btn btn-outline-info text-dark btn-sm fw-bold" onclick="abrirVerificadorCaja()">
+						        Verificar Precio (F2)
+						    </button>
+						</div>
 						<div class="input-group mb-3">
 							<input type="text" id="inputBarcode" class="form-control barcode-input"
 								placeholder="Ej. 7501055300075" autofocus>
@@ -197,13 +201,7 @@
 			    </div>
 			</div>
 
-			<!--<div class="d-flex justify-content-between align-items-center mb-3">
-			    <h4 class="fw-bold mb-0">Corte de Caja del Día</h4>
-			    <div>
-			        <button class="btn btn-dark btn-sm me-2" onclick="imprimirTicketCorte()">Imprimir Corte</button>
-			        <button class="btn btn-primary btn-sm" onclick="cargarCorteCaja()">Actualizar Corte</button>
-			    </div>
-			</div>-->
+			
 
 
 			<div class="row g-3 mb-4">
@@ -454,7 +452,41 @@
 	    </div>
 	</div>
 
-	
+	<!-- MODAL VERIFICADOR RÁPIDO EN CAJA -->
+	<div class="modal fade" id="modalVerificadorCaja" tabindex="-1">
+	    <div class="modal-dialog modal-dialog-centered">
+	        <div class="modal-content">
+	            <div class="modal-header bg-info text-dark py-2">
+	                <h6 class="modal-title fw-bold">Verificador Rápido de Precios</h6>
+	                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+	            </div>
+	            <div class="modal-body text-center p-4">
+	                <input type="text" id="inputVerifCaja" class="form-control form-control-lg text-center fw-bold mb-3"
+	                       placeholder="Escanea o escribe el código..." autocomplete="off">
+
+	                <div id="verifCajaEspera" class="text-muted py-3">
+	                    Escanea un producto para ver su precio sin agregarlo a la venta
+	                </div>
+
+	                <div id="verifCajaResultado" class="d-none py-2">
+	                    <span class="badge bg-dark mb-1" id="vcCodigo"></span>
+	                    <h4 class="fw-bold mb-1" id="vcNombre"></h4>
+	                    <p class="text-muted small mb-2" id="vcDesc"></p>
+	                    <div class="display-4 fw-bold text-success mb-2" id="vcPrecio">$0.00</div>
+	                    <div id="vcStock" class="small fw-bold mb-3"></div>
+	                    <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="agregarDesdeVerificador()">
+	                        + Agregar al carrito actual
+	                    </button>
+	                </div>
+
+	                <div id="verifCajaError" class="d-none alert alert-danger py-2 mb-0">
+	                    Producto no encontrado
+	                </div>
+	            </div>
+	        </div>
+	    </div>
+	</div>
+
 
 	<script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
 	<script src="/app.js"></script>
