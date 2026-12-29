@@ -29,4 +29,11 @@ public class Usuario {
 
     @Builder.Default
     private Boolean activo = true;
+    
+    @Column(name = "reset_token")
+    private String resetToken;
+
+    @Column(name = "reset_token_expira")
+    private java.time.LocalDateTime resetTokenExpira;
+
 }

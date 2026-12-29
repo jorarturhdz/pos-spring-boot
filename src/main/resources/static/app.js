@@ -151,7 +151,8 @@ async function cargarSesionUsuario() {
             document.getElementById('btnTabCaja').classList.remove('d-none');
         }
         if (permisosUsuarioActual.includes('PERM_INVENTARIO')) {
-            document.getElementById('btnTabInventario').classList.remove('d-none');
+			document.getElementById('btnTabInventario').classList.remove('d-none');
+			actualizarAlertaBajoStock();
         }
         if (permisosUsuarioActual.includes('PERM_CORTE')) {
             document.getElementById('btnTabCorte').classList.remove('d-none');
@@ -689,28 +690,30 @@ async function cargarUsuarios() {
     const usuarios = await resp.json();
     const tbody = document.getElementById('tablaUsuarios');
 
-    tbody.innerHTML = usuarios.map(u => {
-        const badgeRol = u.rol === 'ROLE_ADMIN' ? 'bg-primary' : 'bg-secondary';
-        const nombreRol = u.rol.replace('ROLE_', '');
-        const badgeEstado = u.activo ? 'bg-success' : 'bg-danger';
-        const textoEstado = u.activo ? 'Activo' : 'Inactivo';
-        const btnTexto = u.activo ? 'Desactivar' : 'Activar';
-        const btnClase = u.activo ? 'btn-outline-danger' : 'btn-outline-success';
+	tbody.innerHTML = usuarios.map(u => {
+	    const badgeRol = u.rol === 'ROLE_ADMIN' ? 'bg-primary' : 'bg-secondary';
+	    const nombreRol = u.rol.replace('ROLE_', '');
+	    const badgeEstado = u.activo ? 'bg-success' : 'bg-danger';
+	    const textoEstado = u.activo ? 'Activo' : 'Inactivo';
+	    const btnTexto = u.activo ? 'Desactivar' : 'Activar';
+	    const btnClase = u.activo ? 'btn-outline-danger' : 'btn-outline-success';
 
-        const botonAccion = u.username === 'admin'
-            ? '<span class="text-muted small">Principal</span>'
-            : `<button class="btn btn-sm ${btnClase}" onclick="cambiarEstadoUsuario(${u.id})">${btnTexto}</button>`;
+	    const btnClave = `<button class="btn btn-sm btn-outline-warning text-dark me-1" onclick="resetearPasswordAdmin(${u.id}, '${u.username}')">Clave</button>`;
+	    const botonEstado = u.username === 'admin'
+	        ? ''
+	        : `<button class="btn btn-sm ${btnClase}" onclick="cambiarEstadoUsuario(${u.id})">${btnTexto}</button>`;
 
-        return `
-            <tr>
-                <td class="fw-bold">${u.username}</td>
-                <td>${u.nombreCompleto}</td>
-                <td><span class="badge ${badgeRol}">${nombreRol}</span></td>
-                <td><span class="badge ${badgeEstado}">${textoEstado}</span></td>
-                <td>${botonAccion}</td>
-            </tr>
-        `;
-    }).join('');
+	    return `
+	        <tr>
+	            <td class="fw-bold">${u.username}</td>
+	            <td>${u.nombreCompleto}</td>
+	            <td><span class="badge ${badgeRol}">${nombreRol}</span></td>
+	            <td><span class="badge ${badgeEstado}">${textoEstado}</span></td>
+	            <td class="text-nowrap">${btnClave}${botonEstado}</td>
+	        </tr>
+	    `;
+	}).join('');
+
 }
 
 
@@ -797,18 +800,37 @@ async function actualizarProducto(e) {
 
 let listaProductos = [];
 
+async function actualizarAlertaBajoStock() {
+    const resp = await fetch('/api/productos/bajo-stock');
+    if (!resp.ok) return;
+    const bajoStock = await resp.json();
+    const badge = document.getElementById('badgeAlertaStock');
+
+    if (bajoStock.length > 0) {
+        badge.textContent = bajoStock.length;
+        badge.classList.remove('d-none');
+    } else {
+        badge.classList.add('d-none');
+    }
+}
+
 async function cargarInventario() {
+    const soloBajoStock = document.getElementById('chkBajoStock').checked;
     const verInactivos = document.getElementById('chkVerInactivos').checked;
-    const url = verInactivos ? '/api/productos/inactivos' : '/api/productos';
+
+    let url = '/api/productos';
+    if (verInactivos) url = '/api/productos/inactivos';
+    else if (soloBajoStock) url = '/api/productos/bajo-stock';
 
     const resp = await fetch(url);
     listaProductos = await resp.json();
     const tbody = document.getElementById('tablaInventario');
 
+    actualizarAlertaBajoStock();
+    cargarKardex();
+
     if (listaProductos.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">
-            No hay productos ${verInactivos ? 'eliminados' : 'activos'}
-        </td></tr>`;
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">No hay productos en esta vista</td></tr>';
         return;
     }
 
@@ -818,7 +840,8 @@ async function cargarInventario() {
 
         const acciones = verInactivos
             ? `<button class="btn btn-sm btn-success fw-bold" onclick="reactivarProducto(${p.id})">Reactivar</button>`
-            : `<button class="btn btn-sm btn-outline-warning text-dark me-1" onclick="abrirModalEditar(${p.id})">Editar</button>
+            : `<button class="btn btn-sm btn-outline-success me-1" onclick="abrirModalAjuste(${p.id}, '${p.nombre}')">+/- Stock</button>
+               <button class="btn btn-sm btn-outline-warning text-dark me-1" onclick="abrirModalEditar(${p.id})">Editar</button>
                <button class="btn btn-sm btn-outline-primary me-1" onclick="verBarcode('${p.codigoBarras}', '${p.nombre}')">Código</button>
                <button class="btn btn-sm btn-outline-danger" onclick="eliminarProducto(${p.id}, '${p.nombre}')">Eliminar</button>`;
 
@@ -828,11 +851,75 @@ async function cargarInventario() {
                 <td>${p.nombre}</td>
                 <td>$${p.precioVenta.toFixed(2)}</td>
                 <td><span class="badge ${badgeColor}">${p.stockActual} uds</span></td>
-                <td>${acciones}</td>
+                <td class="text-nowrap">${acciones}</td>
             </tr>
         `;
     }).join('');
 }
+
+function abrirModalAjuste(id, nombre) {
+    document.getElementById('formAjusteStock').reset();
+    document.getElementById('ajusteProdId').value = id;
+    document.getElementById('ajusteProdNombre').textContent = nombre;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalAjusteStock')).show();
+}
+
+async function guardarAjusteStock(e) {
+    e.preventDefault();
+    const id = document.getElementById('ajusteProdId').value;
+    const payload = {
+        tipo: document.getElementById('ajusteTipo').value,
+        cantidad: parseInt(document.getElementById('ajusteCantidad').value),
+        motivo: document.getElementById('ajusteMotivo').value.trim()
+    };
+
+    const resp = await fetch(`/api/productos/${id}/ajustar-stock`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+    const data = await resp.json();
+
+    if (resp.ok) {
+        bootstrap.Modal.getInstance(document.getElementById('modalAjusteStock')).hide();
+        cargarInventario();
+    } else {
+        alert(`Error: ${data.mensaje || 'No se pudo ajustar el stock'}`);
+    }
+}
+
+async function cargarKardex() {
+    const resp = await fetch('/api/productos/kardex');
+    if (!resp.ok) return;
+    const movimientos = await resp.json();
+    const tbody = document.getElementById('tablaKardex');
+
+    if (movimientos.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3">Aún no hay movimientos registrados en Kardex</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = movimientos.map(m => {
+        const fecha = new Date(m.fechaHora).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+        const esPositivo = m.cantidad > 0;
+        const badgeTipo = esPositivo ? 'bg-success' : (m.tipoMovimiento === 'MERMA' ? 'bg-danger' : 'bg-warning text-dark');
+        const textoCant = esPositivo ? `+${m.cantidad}` : `${m.cantidad}`;
+        const colorCant = esPositivo ? 'text-success fw-bold' : 'text-danger fw-bold';
+
+        return `
+            <tr>
+                <td><small>${fecha}</small></td>
+                <td class="fw-bold">${m.producto.nombre}</td>
+                <td><span class="badge ${badgeTipo}">${m.tipoMovimiento.replace('_', ' ')}</span></td>
+                <td class="${colorCant}">${textoCant}</td>
+                <td><span class="badge bg-light text-dark border">${m.stockAnterior} -> ${m.stockNuevo}</span></td>
+                <td><small>${m.referencia}</small></td>
+                <td><span class="badge bg-secondary">${m.usuarioRegistro}</span></td>
+            </tr>
+        `;
+    }).join('');
+}
+
 
 async function eliminarProducto(id, nombre) {
     if (!confirm(`¿Seguro que deseas eliminar "${nombre}" del inventario?`)) return;
@@ -1287,5 +1374,25 @@ function descartarTicketEspera(index) {
     abrirModalEnEspera();
 }
 
+async function resetearPasswordAdmin(id, username) {
+    const nuevaPassword = prompt(`Ingresa la nueva contraseña para el usuario "${username}" (mínimo 4 caracteres):`);
+    if (nuevaPassword === null) return;
+    if (nuevaPassword.trim().length < 4) {
+        return alert('La contraseña debe tener al menos 4 caracteres.');
+    }
+
+    const resp = await fetch(`/api/usuarios/${id}/password`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nuevaPassword: nuevaPassword.trim() })
+    });
+
+    if (resp.ok) {
+        alert(`Contraseña de "${username}" actualizada correctamente.`);
+    } else {
+        const data = await resp.json();
+        alert(`Error: ${data.mensaje || 'No se pudo actualizar la contraseña'}`);
+    }
+}
 
 

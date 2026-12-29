@@ -13,6 +13,7 @@ import java.util.List;
 public class ProductoService {
 
     private final ProductoRepository productoRepository;
+    private final KardexService kardexService;
 
     @Transactional(readOnly = true)
     public List<Producto> listarActivos() {
@@ -36,13 +37,22 @@ public class ProductoService {
             throw new RuntimeException("Ya existe un producto activo con el código: " + producto.getCodigoBarras());
         }
         producto.setActivo(true);
-        return productoRepository.save(producto);
+        
+        Producto guardado = productoRepository.save(producto);
+        if (guardado.getStockActual() > 0) {
+            kardexService.registrarMovimiento(guardado, "ENTRADA_INICIAL", 
+            		guardado.getStockActual(), 0, guardado.getStockActual(), "Alta inicial de producto");
+        }
+        return guardado;        
     }
 
     @Transactional
     public Producto actualizar(Long id, Producto datosActualizados) {
         Producto existente = productoRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Producto no encontrado con ID: " + id));
+        
+        int stockAntes = existente.getStockActual();
+        int stockDespues = datosActualizados.getStockActual();
 
         existente.setCodigoBarras(datosActualizados.getCodigoBarras());
         existente.setNombre(datosActualizados.getNombre());
@@ -51,8 +61,36 @@ public class ProductoService {
         existente.setPrecioVenta(datosActualizados.getPrecioVenta());
         existente.setStockActual(datosActualizados.getStockActual());
         existente.setStockMinimo(datosActualizados.getStockMinimo());
+        
+        Producto actualizado = productoRepository.save(existente);
+        if (stockAntes != stockDespues) {
+            kardexService.registrarMovimiento(actualizado, "AJUSTE_EDICION", 
+            		stockDespues - stockAntes, stockAntes, stockDespues, "Edición directa de catálogo");
+        }
+        return actualizado;
+    }
+    
+    @Transactional
+    public Producto ajustarStock(Long id, String tipo, int cantidad, String motivo) {
+        if (cantidad <= 0) throw new RuntimeException("La cantidad debe ser mayor a 0");
+        if (motivo == null || motivo.trim().length() < 4) throw new RuntimeException("Ingresa un motivo o folio válido");
 
-        return productoRepository.save(existente);
+        Producto producto = productoRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Producto no encontrado"));
+
+        int stockAntes = producto.getStockActual();
+        int delta = "ENTRADA_COMPRA".equalsIgnoreCase(tipo) ? cantidad : -cantidad;
+        int stockNuevo = stockAntes + delta;
+
+        if (stockNuevo < 0) {
+            throw new RuntimeException("No puedes descontar " + cantidad + " unidades; stock actual: " + stockAntes);
+        }
+
+        producto.setStockActual(stockNuevo);
+        Producto guardado = productoRepository.save(producto);
+
+        kardexService.registrarMovimiento(guardado, tipo.toUpperCase(), delta, stockAntes, stockNuevo, motivo.trim());
+        return guardado;
     }
 
 

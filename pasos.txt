@@ -14,3 +14,9 @@
 Mi recomendación: Si quieres seguir programando lógica de negocio entretenida, arranca con Movimientos de Efectivo (Fondo inicial / Retiros) o Cancelación / Devolución de Tickets, ya que ambos se conectan directo con tu módulo de Corte de Caja.
 Dime qué camino prefieres tomar para la siguiente rama:
 Devoluciones / Cancelación de tickets con reintegro automático de stockFondo de caja y retiros de efectivo integrados en el Corte de CajaBúsqueda de productos por nombre en la pantalla de ventasPruebas unitarias (JUnit 5 + Mockito) y README.md para cerrar el proyecto
+
+
+
+"Hola, estamos construyendo un Punto de Venta (POS) en Spring Boot 4.2.1, Java 21, H2 en archivo local (./data/posdb), Spring Security con permisos granulares (PERM_*), ZXing y frontend en static/ (Bootstrap 5 via WebJars + JS vanilla) bajo el paquete com.example.demo.
+Ya terminamos: CRUD de productos, códigos de barras, carrito con cobro rápido, corte de caja por intervalos con arqueo de efectivo, tickets térmicos imprimibles, cancelación y devolución parcial con bitácora de auditoría, verificador de precios (F2), búsqueda por nombre, Kardex de inventario, ventas en espera (F4) y recuperación de contraseña por OTP.
+Hoy queremos implementar el envío de correos (Gmail SMTP) para recuperar contraseñas y alertar al dueño sobre devoluciones o retiros de efectivo.

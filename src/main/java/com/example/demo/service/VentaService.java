@@ -33,6 +33,7 @@ public class VentaService {
 	private final ProductoRepository productoRepository;
 	private final AuditoriaDevolucionRepository auditoriaRepository;
 	private final MovimientoCajaRepository movimientoCajaRepository;
+	private final KardexService kardexService;
 
 	@Transactional(readOnly = true)
 	public List<Venta> listarTodas() {
@@ -70,6 +71,10 @@ public class VentaService {
 			// Descontar inventario
 			producto.setStockActual(producto.getStockActual() - itemReq.cantidad());
 			productoRepository.save(producto);
+			
+			int stockAntes = producto.getStockActual() + itemReq.cantidad();
+			kardexService.registrarMovimiento(producto, "SALIDA_VENTA", -itemReq.cantidad(), stockAntes, producto.getStockActual(), "Venta " + venta.getFolio());
+
 
 			// Calcular subtotal del renglón
 			BigDecimal subtotal = producto.getPrecioVenta().multiply(BigDecimal.valueOf(itemReq.cantidad()));
@@ -180,6 +185,11 @@ public class VentaService {
 		Producto producto = detalle.getProducto();
 		producto.setStockActual(producto.getStockActual() + request.cantidadDevolver());
 		productoRepository.save(producto);
+		
+		int stockAntes = producto.getStockActual() - request.cantidadDevolver();
+		kardexService.registrarMovimiento(producto, "DEVOLUCION", 
+				request.cantidadDevolver(), stockAntes, producto.getStockActual(), "Devolución parcial " + venta.getFolio());
+
 
 		// 2. Actualizar o eliminar el renglón de la venta
 		int cantidadRestante = detalle.getCantidad() - request.cantidadDevolver();
@@ -228,6 +238,10 @@ public class VentaService {
 			Producto producto = detalle.getProducto();
 			producto.setStockActual(producto.getStockActual() + detalle.getCantidad());
 			productoRepository.save(producto);
+			int stockAntes = producto.getStockActual() - detalle.getCantidad();
+			kardexService.registrarMovimiento(producto, "DEVOLUCION", 
+					detalle.getCantidad(), stockAntes, producto.getStockActual(), "Cancelación " + venta.getFolio() + " (" + motivo.trim() + ")");
+
 		}
 
 		venta.setEstado("CANCELADA");

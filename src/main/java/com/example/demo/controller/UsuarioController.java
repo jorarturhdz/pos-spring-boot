@@ -56,4 +56,29 @@ public class UsuarioController {
         usuarioService.cambiarEstado(id);
         return ResponseEntity.noContent().build();
     }
+    
+    @PostMapping("/recuperar/solicitar")
+    public ResponseEntity<Map<String, String>> solicitarRecuperacion(@RequestBody Map<String, String> body) {
+        usuarioService.generarCodigoRecuperacion(body.getOrDefault("username", ""));        
+        return ResponseEntity.ok(Map.of(
+                "mensaje", "Código génerado en el servidor (válido por 10 min). Solicitalo al administrador."
+        ));
+    }
+
+    @PostMapping("/recuperar/confirmar")
+    public ResponseEntity<Map<String, String>> confirmarRecuperacion(@RequestBody Map<String, String> body) {
+        usuarioService.restablecerConCodigo(
+                body.getOrDefault("username", ""),
+                body.getOrDefault("codigo", ""),
+                body.getOrDefault("nuevaPassword", "")
+        );
+        return ResponseEntity.ok(Map.of("mensaje", "Contraseña actualizada correctamente"));
+    }
+
+    @PatchMapping("/{id}/password")
+    public ResponseEntity<Void> cambiarPasswordAdmin(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        usuarioService.cambiarPasswordPorAdmin(id, body.get("nuevaPassword"));
+        return ResponseEntity.noContent().build();
+    }
+
 }

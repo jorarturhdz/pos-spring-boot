@@ -1,7 +1,9 @@
 package com.example.demo.controller;
 
+import com.example.demo.model.MovimientoInventario;
 import com.example.demo.model.Producto;
 import com.example.demo.service.BarcodeService;
+import com.example.demo.service.KardexService;
 import com.example.demo.service.ProductoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -11,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/productos")
@@ -19,6 +22,7 @@ public class ProductoController {
 
     private final ProductoService productoService;
     private final BarcodeService barcodeService;
+    private final KardexService kardexService;
 
     @GetMapping
     public ResponseEntity<List<Producto>> listarTodos() {
@@ -75,6 +79,27 @@ public class ProductoController {
     public ResponseEntity<List<Producto>> buscarPorNombre(@RequestParam String q) {
         return ResponseEntity.ok(productoService.buscarPorNombre(q));
     }
+    
+    @PostMapping("/{id}/ajustar-stock")
+    public ResponseEntity<Producto> ajustarStock(
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> body) {
+        String tipo = (String) body.get("tipo");
+        int cantidad = Integer.parseInt(body.get("cantidad").toString());
+        String motivo = (String) body.get("motivo");
+        return ResponseEntity.ok(productoService.ajustarStock(id, tipo, cantidad, motivo));
+    }
+
+    @GetMapping("/kardex")
+    public ResponseEntity<List<MovimientoInventario>> obtenerKardexGeneral() {
+        return ResponseEntity.ok(kardexService.listarUltimosMovimientos());
+    }
+
+    @GetMapping("/{id}/kardex")
+    public ResponseEntity<List<MovimientoInventario>> obtenerKardexPorProducto(@PathVariable Long id) {
+        return ResponseEntity.ok(kardexService.listarPorProducto(id));
+    }
+
 
 
 }

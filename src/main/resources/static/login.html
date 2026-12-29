@@ -1,66 +1,168 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Iniciar Sesión - Punto de Venta</title>
-    <link href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
-    <style>
-        body {
-            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-            height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .login-card {
-            width: 100%;
-            max-width: 400px;
-            border-radius: 12px;
-            border: none;
-        }
-    </style>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Iniciar Sesión - Punto de Venta</title>
+	<link href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+	<style>
+		body {
+			background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+			height: 100vh;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+		}
+
+		.login-card {
+			width: 100%;
+			max-width: 400px;
+			border-radius: 12px;
+			border: none;
+		}
+	</style>
 </head>
+
 <body>
 
-<div class="card login-card shadow-lg p-4">
-    <div class="text-center mb-4">
-        <h3 class="fw-bold text-dark">Punto de Venta</h3>
-        <p class="text-muted small mb-0">Ingresa tus credenciales para acceder a caja</p>
-    </div>
+	<div class="card login-card shadow-lg p-4">
+		<div class="text-center mb-4">
+			<h3 class="fw-bold text-dark">Punto de Venta</h3>
+			<p class="text-muted small mb-0">Ingresa tus credenciales para acceder a caja</p>
+		</div>
 
-    <!-- Alertas dinámicas según parámetros de Spring Security -->
-    <div id="alertaError" class="alert alert-danger d-none py-2 small text-center">
-        Usuario o contraseña incorrectos (o cuenta inactiva).
-    </div>
-    <div id="alertaLogout" class="alert alert-success d-none py-2 small text-center">
-        Has cerrado sesión correctamente.
-    </div>
+		<!-- Alertas dinámicas según parámetros de Spring Security -->
+		<div id="alertaError" class="alert alert-danger d-none py-2 small text-center">
+			Usuario o contraseña incorrectos (o cuenta inactiva).
+		</div>
+		<div id="alertaLogout" class="alert alert-success d-none py-2 small text-center">
+			Has cerrado sesión correctamente.
+		</div>
 
-    <form action="/login" method="post">
-        <div class="mb-3">
-            <label for="username" class="form-label fw-bold small">Usuario</label>
-            <input type="text" id="username" name="username" class="form-control form-control-lg" placeholder="ej. admin" required autofocus>
-        </div>
+		<form action="/login" method="post">
+			<div class="mb-3">
+				<label for="username" class="form-label fw-bold small">Usuario</label>
+				<input type="text" id="username" name="username" class="form-control form-control-lg"
+					placeholder="ej. admin" required autofocus>
+			</div>
 
-        <div class="mb-4">
-            <label for="password" class="form-label fw-bold small">Contraseña</label>
-            <input type="password" id="password" name="password" class="form-control form-control-lg" placeholder="••••••••" required>
-        </div>
+			<div class="mb-4">
+				<label for="password" class="form-label fw-bold small">Contraseña</label>
+				<input type="password" id="password" name="password" class="form-control form-control-lg"
+					placeholder="••••••••" required>
+			</div>
 
-        <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold">Entrar al Sistema</button>
-    </form>
-</div>
+			<button type="submit" class="btn btn-primary btn-lg w-100 fw-bold">Entrar al Sistema</button>
+			<div class="text-center mt-3">
+				<a href="#" class="small text-decoration-none" data-bs-toggle="modal" data-bs-target="#modalRecuperar">
+					¿Olvidaste tu contraseña?
+				</a>
+			</div>
+		</form>
+	</div>
 
-<script>
-    const params = new URLSearchParams(window.location.search);
-    if (params.has('error')) {
-        document.getElementById('alertaError').classList.remove('d-none');
-    }
-    if (params.has('logout')) {
-        document.getElementById('alertaLogout').classList.remove('d-none');
-    }
-</script>
+	<!-- MODAL RECUPERACIÓN DE CONTRASEÑA -->
+	<div class="modal fade" id="modalRecuperar" tabindex="-1">
+		<div class="modal-dialog modal-dialog-centered">
+			<div class="modal-content">
+				<div class="modal-header bg-dark text-white py-2">
+					<h6 class="modal-title fw-bold">Recuperar Contraseña</h6>
+					<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+				</div>
+				<div class="modal-body p-4">
+					<div id="alertaRecup" class="alert d-none py-2 small"></div>
+
+					<!-- PASO 1: SOLICITAR CÓDIGO -->
+					<div id="paso1Recup">
+						<p class="small text-muted">Ingresa tu nombre de usuario para generar un código temporal de
+							recuperación:</p>
+						<div class="mb-3">
+							<label class="form-label small fw-bold">Usuario</label>
+							<input type="text" id="recupUsername" class="form-control" placeholder="ej. cajero">
+						</div>
+						<button type="button" class="btn btn-primary w-100 fw-bold" onclick="solicitarCodigo()">
+							Generar Código
+						</button>
+					</div>
+
+					<!-- PASO 2: INGRESAR CÓDIGO Y NUEVA CONTRASEÑA -->
+					<div id="paso2Recup" class="d-none">
+						<div class="mb-2">
+							<label class="form-label small fw-bold">Código de 6 dígitos</label>
+							<input type="text" id="recupCodigo" class="form-control text-center fw-bold" maxlength="6"
+								placeholder="000000">
+						</div>
+						<div class="mb-3">
+							<label class="form-label small fw-bold">Nueva Contraseña</label>
+							<input type="password" id="recupNuevaPass" class="form-control"
+								placeholder="Mínimo 4 caracteres">
+						</div>
+						<button type="button" class="btn btn-success w-100 fw-bold" onclick="confirmarNuevaClave()">
+							Actualizar Contraseña
+						</button>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+	<script>
+		const params = new URLSearchParams(window.location.search);
+		if (params.has('error')) document.getElementById('alertaError').classList.remove('d-none');
+		if (params.has('logout')) document.getElementById('alertaLogout').classList.remove('d-none');
+
+		function mostrarAlertaRecup(mensaje, tipo) {
+			const alerta = document.getElementById('alertaRecup');
+			alerta.className = `alert alert-${tipo} py-2 small`;
+			alerta.textContent = mensaje;
+			alerta.classList.remove('d-none');
+		}
+
+		async function solicitarCodigo() {
+			const username = document.getElementById('recupUsername').value.trim();
+			if (!username) return mostrarAlertaRecup('Escribe tu nombre de usuario', 'danger');
+
+			const resp = await fetch('/api/usuarios/recuperar/solicitar', {
+				method: 'POST',
+				headers: {'Content-Type': 'application/json'},
+				body: JSON.stringify({username})
+			});
+			const data = await resp.json();
+
+			if (resp.ok) {
+				//mostrarAlertaRecup(`${data.mensaje}. Código generado: ${data.codigoDemo}`, 'info');
+				mostrarAlertaRecup(data.mensaje, 'info');
+				document.getElementById('paso1Recup').classList.add('d-none');
+				document.getElementById('paso2Recup').classList.remove('d-none');
+			} else {
+				mostrarAlertaRecup(data.mensaje || 'Usuario no encontrado', 'danger');
+			}
+		}
+
+		async function confirmarNuevaClave() {
+			const username = document.getElementById('recupUsername').value.trim();
+			const codigo = document.getElementById('recupCodigo').value.trim();
+			const nuevaPassword = document.getElementById('recupNuevaPass').value;
+
+			const resp = await fetch('/api/usuarios/recuperar/confirmar', {
+				method: 'POST',
+				headers: {'Content-Type': 'application/json'},
+				body: JSON.stringify({username, codigo, nuevaPassword})
+			});
+			const data = await resp.json();
+
+			if (resp.ok) {
+				alert('Contraseña actualizada con éxito. Ya puedes iniciar sesión.');
+				window.location.reload();
+			} else {
+				mostrarAlertaRecup(data.mensaje || 'Error al cambiar contraseña', 'danger');
+			}
+		}
+	</script>
+
 
 </body>
+
 </html>

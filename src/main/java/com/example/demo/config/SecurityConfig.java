@@ -22,9 +22,11 @@ public class SecurityConfig {
 	SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 		http.csrf(csrf -> csrf.disable()).headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
 				.authorizeHttpRequests(auth -> auth
-						.requestMatchers("/login.html", "/webjars/**", "/styles.css", "/app.js", "/h2-console/**")
-						.permitAll().requestMatchers(HttpMethod.GET, "/api/usuarios/me").authenticated()
-
+						.requestMatchers("/login.html", "/webjars/**", "/styles.css", "/app.js", "/h2-console/**").permitAll()
+						
+						.requestMatchers("/api/usuarios/recuperar/**").permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/usuarios/me").authenticated()
+						
 						// Permisos granulares por módulo
 						.requestMatchers(HttpMethod.GET, "/api/productos/barcode/**").hasAuthority("PERM_CAJA")
 						.requestMatchers(HttpMethod.GET, "/api/productos/buscar").hasAuthority("PERM_CAJA")
@@ -37,8 +39,6 @@ public class SecurityConfig {
 					    .requestMatchers(HttpMethod.GET, "/api/ventas/auditoria").hasAuthority("PERM_GANANCIA")
 					    .requestMatchers("/api/ventas/movimientos-caja").hasAuthority("PERM_CORTE")
 					    
-
-
 						.anyRequest().authenticated())
 				.formLogin(form -> form.loginPage("/login.html").loginProcessingUrl("/login")
 						.defaultSuccessUrl("/index.html", true).failureUrl("/login.html?error=true").permitAll())
