@@ -4,6 +4,7 @@ import com.example.demo.dto.CorteCajaResponse;
 import com.example.demo.dto.DevolucionParcialRequest;
 import com.example.demo.dto.VentaRequest;
 import com.example.demo.model.AuditoriaDevolucion;
+import com.example.demo.model.MovimientoCaja;
 import com.example.demo.model.Venta;
 import com.example.demo.service.VentaService;
 import jakarta.validation.Valid;
@@ -65,6 +66,18 @@ public class VentaController {
 	public ResponseEntity<Venta> devolverParcial(@PathVariable Long id,
 			@Valid @RequestBody DevolucionParcialRequest request) {
 		return ResponseEntity.ok(ventaService.devolverArticuloParcial(id, request));
+	}
+
+	@PostMapping("/movimientos-caja")
+	public ResponseEntity<MovimientoCaja> registrarMovimiento(@Valid @RequestBody MovimientoCaja movimiento) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(ventaService.registrarMovimientoCaja(movimiento));
+	}
+
+	@GetMapping("/movimientos-caja")
+	public ResponseEntity<List<MovimientoCaja>> listarMovimientos(
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime inicio,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fin) {
+		return ResponseEntity.ok(ventaService.listarMovimientosPorRango(inicio, fin));
 	}
 
 }

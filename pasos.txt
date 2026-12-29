@@ -1,0 +1,16 @@
+• Ventas en Espera ("Aparcar Ticket"): Si un cliente en la fila olvidó algo y va por ello, la cajera puede pausar ese carrito con un clic, cobrarle al cliente de atrás y luego recuperar el ticket pausado sin perder lo que ya había escaneado.
+• Búsqueda de productos por nombre: Para artículos a granel o sin etiqueta legible (ej. pan, frutas o un código dañado), poder teclear parte del nombre en la caja y seleccionarlo de una lista desplegable.
+
+2. Control y Trazabilidad de Inventario (Kardex)
+
+• Historial de Movimientos (Kardex): Guardar una bitácora cada vez que cambia el stock: "Entrada por compra (+20)", "Salida por venta VTA-123 (-2)", "Ajuste por merma (-1)" junto con el usuario y la fecha. Esto evita robos hormiga y da trazabilidad total.
+• Panel de Alertas de Resurtido: Aprovechar el endpoint /api/productos/bajo-stock que ya creaste para mostrar un contador rojo en la pestaña de Inventario y permitir filtrar con un clic solo los productos que urge pedir.
+
+3. Nivel Técnico y Portafolio (Ideal para entrevistas o CV)
+
+• Pruebas Unitarias con JUnit 5 y Mockito: Probar automáticamente VentaService (stock insuficiente, cálculos de totales, permisos de ganancia) y ProductoService.
+• Documentación con Swagger / OpenAPI (springdoc-openapi): Exponer todos tus endpoints REST de forma interactiva.
+• README.md profesional en GitHub: Documentar la arquitectura, roles, credenciales de prueba y capturas de pantalla de tu sistema.
+Mi recomendación: Si quieres seguir programando lógica de negocio entretenida, arranca con Movimientos de Efectivo (Fondo inicial / Retiros) o Cancelación / Devolución de Tickets, ya que ambos se conectan directo con tu módulo de Corte de Caja.
+Dime qué camino prefieres tomar para la siguiente rama:
+Devoluciones / Cancelación de tickets con reintegro automático de stockFondo de caja y retiros de efectivo integrados en el Corte de CajaBúsqueda de productos por nombre en la pantalla de ventasPruebas unitarias (JUnit 5 + Mockito) y README.md para cerrar el proyecto

@@ -6,9 +6,11 @@ import com.example.demo.dto.ItemVentaRequest;
 import com.example.demo.dto.VentaRequest;
 import com.example.demo.model.AuditoriaDevolucion;
 import com.example.demo.model.DetalleVenta;
+import com.example.demo.model.MovimientoCaja;
 import com.example.demo.model.Producto;
 import com.example.demo.model.Venta;
 import com.example.demo.repository.AuditoriaDevolucionRepository;
+import com.example.demo.repository.MovimientoCajaRepository;
 import com.example.demo.repository.ProductoRepository;
 import com.example.demo.repository.VentaRepository;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +32,7 @@ public class VentaService {
 	private final VentaRepository ventaRepository;
 	private final ProductoRepository productoRepository;
 	private final AuditoriaDevolucionRepository auditoriaRepository;
+	private final MovimientoCajaRepository movimientoCajaRepository;
 
 	@Transactional(readOnly = true)
 	public List<Venta> listarTodas() {
@@ -122,13 +125,39 @@ public class VentaService {
 				gananciaNeta = gananciaNeta.add(utilidadUnitaria.multiply(BigDecimal.valueOf(dt.getCantidad())));
 			}
 		}
+		
+        List<MovimientoCaja> movimientos = listarMovimientosPorRango(inicio, fin);
+        BigDecimal entradasEfectivo = BigDecimal.ZERO;
+        BigDecimal retirosEfectivo = BigDecimal.ZERO;
 
-		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-		boolean puedeVerGanancia = auth != null
-				&& auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("PERM_GANANCIA"));
+        for (MovimientoCaja m : movimientos) {
+            if ("RETIRO".equals(m.getTipo())) {
+                retirosEfectivo = retirosEfectivo.add(m.getMonto());
+            } else {
+                // FONDO_INICIAL o ENTRADA suman a la caja
+                entradasEfectivo = entradasEfectivo.add(m.getMonto());
+            }
+        }
 
-		return new CorteCajaResponse(ticketsActivos, ingresoTotal, efectivo, tarjeta, transferencia,
-				puedeVerGanancia ? gananciaNeta : BigDecimal.ZERO);
+        BigDecimal efectivoEnCaja = efectivo.add(entradasEfectivo).subtract(retirosEfectivo);
+
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean puedeVerGanancia = auth != null
+                && auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("PERM_GANANCIA"));
+
+        return new CorteCajaResponse(
+                ticketsActivos,
+                ingresoTotal,
+                efectivo,
+                tarjeta,
+                transferencia,
+                entradasEfectivo,
+                retirosEfectivo,
+                efectivoEnCaja,
+                puedeVerGanancia ? gananciaNeta : BigDecimal.ZERO
+        );
+
+		
 	}
 
 	@Transactional
@@ -220,5 +249,22 @@ public class VentaService {
 		LocalDateTime fechaFin = (fin != null) ? fin : LocalDate.now().atTime(LocalTime.MAX);
 		return auditoriaRepository.findByFechaHoraBetweenOrderByFechaHoraDesc(fechaInicio, fechaFin);
 	}
+	
+	// Agrega este método para registrar un movimiento de caja en VentaService.java:
+	@Transactional
+	public MovimientoCaja registrarMovimientoCaja(MovimientoCaja mov) {
+	    String usuarioActual = SecurityContextHolder.getContext().getAuthentication().getName();
+	    mov.setTipo(mov.getTipo().toUpperCase());
+	    mov.setUsuarioRegistro(usuarioActual);
+	    return movimientoCajaRepository.save(mov);
+	}
+
+	@Transactional(readOnly = true)
+	public List<MovimientoCaja> listarMovimientosPorRango(LocalDateTime inicio, LocalDateTime fin) {
+	    LocalDateTime fechaInicio = (inicio != null) ? inicio : LocalDate.now().atStartOfDay();
+	    LocalDateTime fechaFin = (fin != null) ? fin : LocalDate.now().atTime(LocalTime.MAX);
+	    return movimientoCajaRepository.findByFechaHoraBetweenOrderByFechaHoraDesc(fechaInicio, fechaFin);
+	}
+
 
 }

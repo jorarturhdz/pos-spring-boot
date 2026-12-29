@@ -17,5 +17,8 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
     
  // Agrega este método en ProductoRepository.java:
     List<Producto> findByActivoFalse();
+    
+    List<Producto> findTop10ByNombreContainingIgnoreCaseAndActivoTrue(String nombre);
+
 
 }

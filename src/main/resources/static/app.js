@@ -21,16 +21,86 @@ function inicializarFechasCorte() {
 }
 
 
-// 1. Búsqueda automática al dejar de escribir (350ms) sin dar clic en "Agregar"
-document.getElementById('inputBarcode').addEventListener('input', function() {
+// 1. Búsqueda inteligente: código de barras (números) vs búsqueda por nombre (letras)
+document.getElementById('inputBarcode').addEventListener('input', function () {
     clearTimeout(timerEscaneo);
-    const codigo = this.value.trim();
-    if (codigo.length >= 3) {
+    const texto = this.value.trim();
+    const lista = document.getElementById('listaSugerencias');
+
+    if (!texto) {
+        lista.classList.add('d-none');
+        return;
+    }
+
+    const esSoloNumeros = /^\d+$/.test(texto);
+
+    if (esSoloNumeros && texto.length >= 3) {
+        lista.classList.add('d-none');
         timerEscaneo = setTimeout(() => {
             escanearProducto();
         }, 350);
+    } else if (!esSoloNumeros && texto.length >= 2) {
+        timerEscaneo = setTimeout(() => {
+            buscarSugerenciasPorNombre(texto);
+        }, 250);
+    } else {
+        lista.classList.add('d-none');
     }
 });
+
+// Ocultar lista desplegable si hace clic fuera
+document.addEventListener('click', function (e) {
+    if (!e.target.closest('#inputBarcode') && !e.target.closest('#listaSugerencias')) {
+        document.getElementById('listaSugerencias').classList.add('d-none');
+    }
+});
+
+async function buscarSugerenciasPorNombre(termino) {
+    const lista = document.getElementById('listaSugerencias');
+    try {
+        const resp = await fetch(`/api/productos/buscar?q=${encodeURIComponent(termino)}`);
+        if (!resp.ok) return;
+
+        const productos = await resp.json();
+        if (productos.length === 0) {
+            lista.innerHTML = '<div class="list-group-item text-muted small">No se encontraron productos con ese nombre</div>';
+            lista.classList.remove('d-none');
+            return;
+        }
+
+        lista.innerHTML = productos.map(p => {
+            const sinStock = p.stockActual <= 0;
+            const badgeStock = sinStock
+                ? '<span class="badge bg-danger">Agotado</span>'
+                : `<span class="badge bg-success">${p.stockActual} uds</span>`;
+
+            return `
+                <button type="button" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+                        ${sinStock ? 'disabled' : ''} onclick="seleccionarProductoSugerido('${p.codigoBarras}')">
+                    <div>
+                        <div class="fw-bold">${p.nombre}</div>
+                        <small class="text-muted">Código: ${p.codigoBarras}</small>
+                    </div>
+                    <div class="text-end">
+                        <div class="fw-bold text-primary">$${p.precioVenta.toFixed(2)}</div>
+                        ${badgeStock}
+                    </div>
+                </button>
+            `;
+        }).join('');
+
+        lista.classList.remove('d-none');
+    } catch (e) {
+        console.error('Error buscando por nombre:', e);
+    }
+}
+
+function seleccionarProductoSugerido(codigoBarras) {
+    document.getElementById('listaSugerencias').classList.add('d-none');
+    document.getElementById('inputBarcode').value = codigoBarras;
+    escanearProducto();
+}
+
 
 // 2. Si presiona Enter: si hay texto busca; si está vacío y hay carrito, cobra o pide efectivo
 document.getElementById('inputBarcode').addEventListener('keydown', function(e) {
@@ -93,6 +163,8 @@ async function cargarSesionUsuario() {
         if (permisosUsuarioActual.includes('PERM_USUARIOS')) {
             document.getElementById('btnTabUsuarios').classList.remove('d-none');
         }
+		
+		actualizarContadorEspera();
 
         // Abrir automáticamente la primera pestaña permitida (si no tiene permiso de Caja)
         if (!permisosUsuarioActual.includes('PERM_CAJA')) {
@@ -104,19 +176,6 @@ async function cargarSesionUsuario() {
         console.error('Error cargando sesión:', e);
     }
 }
-
-
-
-// Detectar tecla Enter en el lector de código de barras
-/*
-document.getElementById('inputBarcode').addEventListener('keypress', function(e) {
-    if (e.key === 'Enter') {
-        e.preventDefault();
-        escanearProducto();
-    }
-});
-*/
-
 
 
 function mostrarTab(tab) {
@@ -383,26 +442,25 @@ function mostrarTicketVenta(venta, pagoCon) {
 
 
 function imprimirTicketCorte() {
-    if (!ultimoCorte) return alert('Primero actualiza el corte de caja');
+    if (!ultimoCorte) return alert('Primero consulta el corte de caja');
 
     const inicio = document.getElementById('corteInicio').value.replace('T', ' ');
     const fin = document.getElementById('corteFin').value.replace('T', ' ');
     const usuario = document.getElementById('lblUsuarioInfo').textContent;
 
     const bloqueGanancia = permisosUsuarioActual.includes('PERM_GANANCIA') ? `
-	    <div class="d-flex justify-content-between fw-bold">
-	        <span>GANANCIA NETA:</span>
-	        <span>$${ultimoCorte.gananciaNeta.toFixed(2)}</span>
-	    </div>
-	` : '';
-
+        <div class="d-flex justify-content-between fw-bold">
+            <span>GANANCIA NETA:</span>
+            <span>$${ultimoCorte.gananciaNeta.toFixed(2)}</span>
+        </div>
+    ` : '';
 
     document.getElementById('areaImpresionTicket').innerHTML = `
         <div class="text-center fw-bold">PUNTO DE VENTA POS</div>
-        <div class="text-center small">CORTE DE CAJA DIARIO</div>
+        <div class="text-center small">CORTE DE CAJA POR TURNO</div>
         <div class="ticket-linea"></div>
-		<div><strong>Desde:</strong> ${inicio}</div>
-		<div><strong>Hasta:</strong> ${fin}</div>
+        <div><strong>Desde:</strong> ${inicio}</div>
+        <div><strong>Hasta:</strong> ${fin}</div>
         <div><strong>Generó:</strong> ${usuario}</div>
         <div><strong>Tickets Emitidos:</strong> ${ultimoCorte.totalVentas}</div>
         <div class="ticket-linea"></div>
@@ -416,11 +474,21 @@ function imprimirTicketCorte() {
         </div>
         ${bloqueGanancia}
         <div class="ticket-linea"></div>
+        <div class="small fw-bold mb-1">ARQUEO DE EFECTIVO:</div>
+        <div class="d-flex justify-content-between"><span>(+) Fondo/Entradas:</span><span>$${ultimoCorte.totalEntradasEfectivo.toFixed(2)}</span></div>
+        <div class="d-flex justify-content-between"><span>(+) Ventas Efectivo:</span><span>$${ultimoCorte.totalEfectivo.toFixed(2)}</span></div>
+        <div class="d-flex justify-content-between"><span>(-) Retiros:</span><span>$${ultimoCorte.totalRetirosEfectivo.toFixed(2)}</span></div>
+        <div class="d-flex justify-content-between fw-bold fs-6 mt-1">
+            <span>EFECTIVO EN CAJA:</span>
+            <span>$${ultimoCorte.efectivoEnCaja.toFixed(2)}</span>
+        </div>
+        <div class="ticket-linea"></div>
         <div class="text-center small mt-2">Fin del reporte</div>
     `;
 
     new bootstrap.Modal(document.getElementById('modalTicket')).show();
 }
+
 
 
 async function guardarProducto(e) {
@@ -465,21 +533,26 @@ async function cargarCorteCaja() {
 
     const query = `?inicio=${encodeURIComponent(inicio)}&fin=${encodeURIComponent(fin)}`;
 
-    const [respCorte, respVentas] = await Promise.all([
+    const [respCorte, respVentas, respMovs] = await Promise.all([
         fetch(`/api/ventas/corte-dia${query}`),
-        fetch(`/api/ventas/hoy${query}`)
+        fetch(`/api/ventas/hoy${query}`),
+		fetch(`/api/ventas/movimientos-caja${query}`)
     ]);
 
     const corte = await respCorte.json();
     historialVentasActual = await respVentas.json();
+	const movimientos = await respMovs.json();
     ultimoCorte = corte;
 
-    document.getElementById('corteIngreso').textContent = `$${corte.ingresoTotal.toFixed(2)}`;
-    document.getElementById('corteTickets').textContent = corte.totalVentas;
-    document.getElementById('corteGanancia').textContent = `$${corte.gananciaNeta.toFixed(2)}`;
-    document.getElementById('corteEfectivo').textContent = `$${corte.totalEfectivo.toFixed(2)}`;
-    document.getElementById('corteTarjeta').textContent = `$${corte.totalTarjeta.toFixed(2)}`;
-    document.getElementById('corteTransferencia').textContent = `$${corte.totalTransferencia.toFixed(2)}`;
+	document.getElementById('corteIngreso').textContent = `$${corte.ingresoTotal.toFixed(2)}`;
+	document.getElementById('corteTickets').textContent = corte.totalVentas;
+	document.getElementById('corteGanancia').textContent = `$${corte.gananciaNeta.toFixed(2)}`;
+	document.getElementById('corteEfectivo').textContent = `$${corte.totalEfectivo.toFixed(2)}`;
+	document.getElementById('corteTarjeta').textContent = `$${corte.totalTarjeta.toFixed(2)}`;
+	document.getElementById('corteTransferencia').textContent = `$${corte.totalTransferencia.toFixed(2)}`;
+	document.getElementById('corteEntradas').textContent = `$${corte.totalEntradasEfectivo.toFixed(2)}`;
+	document.getElementById('corteRetiros').textContent = `$${corte.totalRetirosEfectivo.toFixed(2)}`;
+	document.getElementById('corteEfectivoGaveta').textContent = `$${corte.efectivoEnCaja.toFixed(2)}`;
 
     const tbody = document.getElementById('tablaHistorialVentas');
     if (historialVentasActual.length === 0) {
@@ -526,6 +599,8 @@ async function cargarCorteCaja() {
 	if (permisosUsuarioActual.includes('PERM_GANANCIA')) {
 	    cargarAuditoria(query);
 	}
+	
+	renderizarTablaMovimientos(movimientos);
 
 }
 
@@ -791,10 +866,12 @@ document.addEventListener('keydown', function(e) {
     }
 });
 
+
 function abrirVerificadorCaja() {
     productoVerificadoActual = null;
     const input = document.getElementById('inputVerifCaja');
     input.value = '';
+    document.getElementById('listaSugerenciasVerif').classList.add('d-none');
     mostrarEstadoVerifCaja('espera');
 
     const modalEl = document.getElementById('modalVerificadorCaja');
@@ -805,22 +882,76 @@ function abrirVerificadorCaja() {
     modalEl.addEventListener('hidden.bs.modal', () => document.getElementById('inputBarcode').focus(), { once: true });
 }
 
-document.getElementById('inputVerifCaja').addEventListener('input', function() {
+document.getElementById('inputVerifCaja').addEventListener('input', function () {
     clearTimeout(timerVerifCaja);
-    const codigo = this.value.trim();
-    if (codigo.length >= 3) {
-        timerVerifCaja = setTimeout(() => consultarPrecioEnCaja(codigo), 350);
+    const texto = this.value.trim();
+    const lista = document.getElementById('listaSugerenciasVerif');
+
+    if (!texto) {
+        lista.classList.add('d-none');
+        return;
+    }
+
+    const esSoloNumeros = /^\d+$/.test(texto);
+
+    if (esSoloNumeros && texto.length >= 3) {
+        lista.classList.add('d-none');
+        timerVerifCaja = setTimeout(() => consultarPrecioEnCaja(texto), 350);
+    } else if (!esSoloNumeros && texto.length >= 2) {
+        timerVerifCaja = setTimeout(() => buscarSugerenciasEnVerificador(texto), 250);
+    } else {
+        lista.classList.add('d-none');
     }
 });
 
-document.getElementById('inputVerifCaja').addEventListener('keydown', function(e) {
+document.getElementById('inputVerifCaja').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') {
         e.preventDefault();
         clearTimeout(timerVerifCaja);
-        const codigo = this.value.trim();
-        if (codigo) consultarPrecioEnCaja(codigo);
+        const texto = this.value.trim();
+        if (texto && /^\d+$/.test(texto)) {
+            document.getElementById('listaSugerenciasVerif').classList.add('d-none');
+            consultarPrecioEnCaja(texto);
+        }
     }
 });
+
+async function buscarSugerenciasEnVerificador(termino) {
+    const lista = document.getElementById('listaSugerenciasVerif');
+    try {
+        const resp = await fetch(`/api/productos/buscar?q=${encodeURIComponent(termino)}`);
+        if (!resp.ok) return;
+
+        const productos = await resp.json();
+        if (productos.length === 0) {
+            lista.innerHTML = '<div class="list-group-item text-muted small">Sin coincidencias</div>';
+            lista.classList.remove('d-none');
+            return;
+        }
+
+        lista.innerHTML = productos.map(p => `
+            <button type="button" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2"
+                    onclick="seleccionarEnVerificador('${p.codigoBarras}')">
+                <div>
+                    <div class="fw-bold small">${p.nombre}</div>
+                    <div class="text-muted" style="font-size: 0.75rem;">${p.codigoBarras}</div>
+                </div>
+                <span class="badge bg-primary">$${p.precioVenta.toFixed(2)}</span>
+            </button>
+        `).join('');
+
+        lista.classList.remove('d-none');
+    } catch (e) {
+        console.error('Error buscando en verificador:', e);
+    }
+}
+
+function seleccionarEnVerificador(codigoBarras) {
+    document.getElementById('listaSugerenciasVerif').classList.add('d-none');
+    consultarPrecioEnCaja(codigoBarras);
+}
+
+
 
 async function consultarPrecioEnCaja(codigo) {
     const input = document.getElementById('inputVerifCaja');
@@ -992,5 +1123,169 @@ async function procesarDevolucionParcial(detalleId) {
         alert(`Error: ${data.mensaje || 'No se pudo procesar la devolución'}`);
     }
 }
+
+
+function abrirModalMovimientoCaja() {
+    document.getElementById('formMovimientoCaja').reset();
+    const modalEl = document.getElementById('modalMovimientoCaja');
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    modalEl.addEventListener('shown.bs.modal', () => document.getElementById('movMonto').focus(), { once: true });
+    modalEl.addEventListener('hidden.bs.modal', () => document.getElementById('inputBarcode').focus(), { once: true });
+}
+
+async function guardarMovimientoCaja(e) {
+    e.preventDefault();
+    const payload = {
+        tipo: document.getElementById('movTipo').value,
+        monto: parseFloat(document.getElementById('movMonto').value),
+        concepto: document.getElementById('movConcepto').value.trim()
+    };
+
+    const resp = await fetch('/api/ventas/movimientos-caja', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+
+    if (resp.ok) {
+        bootstrap.Modal.getInstance(document.getElementById('modalMovimientoCaja')).hide();
+        alert('Movimiento de efectivo registrado correctamente');
+    } else {
+        const data = await resp.json();
+        alert(`Error: ${data.mensaje || 'No se pudo registrar el movimiento'}`);
+    }
+}
+
+function renderizarTablaMovimientos(movimientos) {
+    const tbody = document.getElementById('tablaMovimientosCaja');
+    if (movimientos.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Sin movimientos de efectivo en este turno</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = movimientos.map(m => {
+        const hora = new Date(m.fechaHora).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const esRetiro = m.tipo === 'RETIRO';
+        const badge = esRetiro ? 'bg-danger' : 'bg-success';
+        const signo = esRetiro ? '-' : '+';
+        const claseMonto = esRetiro ? 'text-danger fw-bold' : 'text-success fw-bold';
+
+        return `
+            <tr>
+                <td>${hora}</td>
+                <td><span class="badge ${badge}">${m.tipo.replace('_', ' ')}</span></td>
+                <td>${m.concepto}</td>
+                <td class="${claseMonto}">${signo}$${m.monto.toFixed(2)}</td>
+                <td><span class="badge bg-secondary">${m.usuarioRegistro}</span></td>
+            </tr>
+        `;
+    }).join('');
+}
+
+
+let ventasEnEspera = JSON.parse(localStorage.getItem('pos_ventas_espera') || '[]');
+
+function guardarEnLocalStorageEspera() {
+    localStorage.setItem('pos_ventas_espera', JSON.stringify(ventasEnEspera));
+    actualizarContadorEspera();
+}
+
+function actualizarContadorEspera() {
+    const badge = document.getElementById('contadorEspera');
+    if (badge) badge.textContent = ventasEnEspera.length;
+}
+
+// Atajo de teclado F4 para poner el carrito actual en espera
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'F4' && !document.getElementById('tabCaja').classList.contains('d-none')) {
+        e.preventDefault();
+        aparcarTicket();
+    }
+});
+
+function aparcarTicket() {
+    if (carrito.length === 0) {
+        return alert('No hay productos en el carrito actual para poner en espera.');
+    }
+
+    const nota = prompt('Escribe una referencia rápida para identificar al cliente (opcional):', `Cliente #${ventasEnEspera.length + 1}`);
+    if (nota === null) return; // Canceló el cuadro
+
+    const total = carrito.reduce((acc, i) => acc + (i.precioVenta * i.cantidad), 0);
+
+    ventasEnEspera.push({
+        id: Date.now(),
+        referencia: nota.trim() || `Cliente #${ventasEnEspera.length + 1}`,
+        hora: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        total: total,
+        items: [...carrito]
+    });
+
+    guardarEnLocalStorageEspera();
+    limpiarCarrito();
+}
+
+function abrirModalEnEspera() {
+    const contenedor = document.getElementById('listaVentasEspera');
+
+    if (ventasEnEspera.length === 0) {
+        contenedor.innerHTML = '<div class="text-center text-muted py-4">No hay tickets en espera en este momento.</div>';
+    } else {
+        contenedor.innerHTML = ventasEnEspera.map((v, index) => {
+            const resumen = v.items.map(i => `${i.cantidad}x ${i.nombre}`).join(', ');
+            return `
+                <div class="card mb-2 border-secondary">
+                    <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-bold">${v.referencia} <span class="badge bg-secondary ms-1">${v.hora}</span></div>
+                            <div class="small text-muted">${resumen}</div>
+                            <div class="fw-bold text-success mt-1">Total: $${v.total.toFixed(2)}</div>
+                        </div>
+                        <div class="d-flex flex-column gap-1">
+                            <button class="btn btn-sm btn-primary fw-bold" onclick="recuperarTicket(${index})">Retomar</button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="descartarTicketEspera(${index})">Descartar</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalVentasEspera')).show();
+}
+
+function recuperarTicket(index) {
+    if (carrito.length > 0) {
+        if (!confirm('Tienes productos en el carrito actual. ¿Deseas ponerlos en espera antes de retomar este ticket?')) {
+            return;
+        }
+        // Aparca automáticamente el carrito actual antes de traer el otro
+        const totalActual = carrito.reduce((acc, i) => acc + (i.precioVenta * i.cantidad), 0);
+        ventasEnEspera.push({
+            id: Date.now(),
+            referencia: `Cliente #${ventasEnEspera.length + 1}`,
+            hora: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            total: totalActual,
+            items: [...carrito]
+        });
+    }
+
+    const ticketRecuperado = ventasEnEspera.splice(index, 1)[0];
+    guardarEnLocalStorageEspera();
+
+    carrito = ticketRecuperado.items;
+    renderizarCarrito();
+
+    bootstrap.Modal.getInstance(document.getElementById('modalVentasEspera')).hide();
+    document.getElementById('inputBarcode').focus();
+}
+
+function descartarTicketEspera(index) {
+    if (!confirm('¿Eliminar este ticket en espera sin cobrarlo?')) return;
+    ventasEnEspera.splice(index, 1);
+    guardarEnLocalStorageEspera();
+    abrirModalEnEspera();
+}
+
 
 

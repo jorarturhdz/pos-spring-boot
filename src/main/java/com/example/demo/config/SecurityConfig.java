@@ -27,6 +27,7 @@ public class SecurityConfig {
 
 						// Permisos granulares por módulo
 						.requestMatchers(HttpMethod.GET, "/api/productos/barcode/**").hasAuthority("PERM_CAJA")
+						.requestMatchers(HttpMethod.GET, "/api/productos/buscar").hasAuthority("PERM_CAJA")
 						.requestMatchers(HttpMethod.POST, "/api/ventas").hasAuthority("PERM_CAJA")
 						.requestMatchers("/api/productos/**").hasAuthority("PERM_INVENTARIO")
 						.requestMatchers("/api/ventas/corte-dia", "/api/ventas/hoy").hasAuthority("PERM_CORTE")
@@ -34,6 +35,9 @@ public class SecurityConfig {
 					    .requestMatchers(HttpMethod.PATCH, "/api/ventas/*/cancelar").hasAuthority("PERM_CANCELAR")
 					    .requestMatchers(HttpMethod.POST, "/api/ventas/*/devolucion-parcial").hasAuthority("PERM_CANCELAR")
 					    .requestMatchers(HttpMethod.GET, "/api/ventas/auditoria").hasAuthority("PERM_GANANCIA")
+					    .requestMatchers("/api/ventas/movimientos-caja").hasAuthority("PERM_CORTE")
+					    
+
 
 						.anyRequest().authenticated())
 				.formLogin(form -> form.loginPage("/login.html").loginProcessingUrl("/login")

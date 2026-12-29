@@ -37,18 +37,27 @@
 				<div class="card shadow-sm">
 					<div class="card-body">
 						<div class="d-flex justify-content-between align-items-center mb-2">
-							<label class="form-label fw-bold text-muted mb-0">Escanear o escribir Código de Barras
-								(Presiona Enter)</label>
-							<button type="button" class="btn btn-outline-info text-dark btn-sm fw-bold"
-								onclick="abrirVerificadorCaja()">
-								Verificar Precio (F2)
-							</button>
+						    <label class="form-label fw-bold text-muted mb-0">Escanear o escribir Código de Barras (Presiona Enter)</label>
+						    <div>
+						        <button type="button" class="btn btn-outline-secondary btn-sm fw-bold me-1" onclick="abrirModalMovimientoCaja()">
+						            Movimiento Efectivo
+						        </button>
+						        <button type="button" class="btn btn-outline-info text-dark btn-sm fw-bold" onclick="abrirVerificadorCaja()">
+						            Verificar Precio (F2)
+						        </button>
+						    </div>
 						</div>
-						<div class="input-group mb-3">
-							<input type="text" id="inputBarcode" class="form-control barcode-input"
-								placeholder="Ej. 7501055300075" autofocus>
-							<button class="btn btn-primary px-4" onclick="escanearProducto()">Agregar</button>
-						</div>
+						
+						<div class="position-relative mb-3">
+						    <div class="input-group">
+						        <input type="text" id="inputBarcode" class="form-control barcode-input" 
+						               placeholder="Escanea código o escribe nombre del producto..." autofocus autocomplete="off">
+						        <button class="btn btn-primary px-4" onclick="escanearProducto()">Agregar</button>
+						    </div>
+						    <div id="listaSugerencias" class="list-group position-absolute w-100 shadow-lg d-none" 
+						         style="z-index: 1050; max-height: 260px; overflow-y: auto;"></div>
+						</div>						
+						
 						<div id="alertaCaja" class="alert alert-danger d-none py-2"></div>
 
 						<div class="table-responsive" style="max-height: 400px;">
@@ -106,10 +115,19 @@
 						</div>
 
 
-						<button class="btn btn-success btn-lg w-100 fw-bold mt-2" onclick="procesarVenta()">Cobrar
-							Venta</button>
-						<button class="btn btn-outline-secondary btn-sm w-100 mt-2" onclick="limpiarCarrito()">Cancelar
-							/ Limpiar</button>
+						<button class="btn btn-success btn-lg w-100 fw-bold mt-2" onclick="procesarVenta()">Cobrar Venta</button>
+
+						<div class="d-flex gap-2 mt-2">
+						    <button class="btn btn-warning w-100 fw-bold text-dark" onclick="aparcarTicket()">
+						        Poner en Espera (F4)
+						    </button>
+						    <button class="btn btn-outline-dark w-100 fw-bold" onclick="abrirModalEnEspera()">
+						        En Espera (<span id="contadorEspera">0</span>)
+						    </button>
+						</div>
+
+						<button class="btn btn-outline-secondary btn-sm w-100 mt-2" onclick="limpiarCarrito()">Cancelar / Limpiar</button>
+
 					</div>
 				</div>
 			</div>
@@ -266,6 +284,36 @@
 					</div>
 				</div>
 			</div>
+			
+			<!-- FILA 2: ARQUEO DE EFECTIVO EN GAVETA -->
+			<div class="row g-3 mb-4">
+			    <div class="col-md-4">
+			        <div class="card shadow-sm border-info">
+			            <div class="card-body">
+			                <div class="text-muted small fw-bold text-uppercase">Fondo / Entradas Efectivo</div>
+			                <div class="fs-4 fw-bold text-info" id="corteEntradas">$0.00</div>
+			            </div>
+			        </div>
+			    </div>
+			    <div class="col-md-4">
+			        <div class="card shadow-sm border-danger">
+			            <div class="card-body">
+			                <div class="text-muted small fw-bold text-uppercase">Retiros / Salidas Efectivo</div>
+			                <div class="fs-4 fw-bold text-danger" id="corteRetiros">$0.00</div>
+			            </div>
+			        </div>
+			    </div>
+			    <div class="col-md-4">
+			        <div class="card shadow-sm bg-dark text-white">
+			            <div class="card-body">
+			                <div class="text-warning small fw-bold text-uppercase">Efectivo Esperado en Gaveta</div>
+			                <div class="fs-3 fw-bold text-warning" id="corteEfectivoGaveta">$0.00</div>
+			                <small class="text-light">Fondo + Ventas Efectivo - Retiros</small>
+			            </div>
+			        </div>
+			    </div>
+			</div>
+
 
 			<div class="card shadow-sm">
 				<div class="card-header fw-bold">Historial de Ventas de Hoy</div>
@@ -286,6 +334,25 @@
 					</table>
 				</div>
 			</div>
+			
+			<div class="card shadow-sm mt-4">
+			    <div class="card-header fw-bold">Movimientos de Efectivo del Turno (Fondo / Entradas / Retiros)</div>
+			    <div class="card-body table-responsive">
+			        <table class="table table-sm table-hover align-middle">
+			            <thead>
+			                <tr>
+			                    <th>Hora</th>
+			                    <th>Tipo</th>
+			                    <th>Concepto / Motivo</th>
+			                    <th>Monto</th>
+			                    <th>Registró</th>
+			                </tr>
+			            </thead>
+			            <tbody id="tablaMovimientosCaja"></tbody>
+			        </table>
+			    </div>
+			</div>
+
 
 			<!-- BITÁCORA DE AUDITORÍA (SOLO ADMIN) -->
 			<div id="seccionAuditoria" class="card shadow-sm border-danger mt-4 d-none">
@@ -519,39 +586,45 @@
 
 	<!-- MODAL VERIFICADOR RÁPIDO EN CAJA -->
 	<div class="modal fade" id="modalVerificadorCaja" tabindex="-1">
-		<div class="modal-dialog modal-dialog-centered">
-			<div class="modal-content">
-				<div class="modal-header bg-info text-dark py-2">
-					<h6 class="modal-title fw-bold">Verificador Rápido de Precios</h6>
-					<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-				</div>
-				<div class="modal-body text-center p-4">
-					<input type="text" id="inputVerifCaja" class="form-control form-control-lg text-center fw-bold mb-3"
-						placeholder="Escanea o escribe el código..." autocomplete="off">
+	    <div class="modal-dialog modal-dialog-centered">
+	        <div class="modal-content">
+	            <div class="modal-header bg-info text-dark py-2">
+	                <h6 class="modal-title fw-bold">Verificador Rápido de Precios</h6>
+	                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+	            </div>
+	            <div class="modal-body text-center p-4">
+	                
+	                <div class="position-relative mb-3 text-start">
+	                    <input type="text" id="inputVerifCaja" class="form-control form-control-lg text-center fw-bold"
+	                           placeholder="Escanea código o escribe nombre..." autocomplete="off">
+	                    <div id="listaSugerenciasVerif" class="list-group position-absolute w-100 shadow-lg d-none"
+	                         style="z-index: 1060; max-height: 220px; overflow-y: auto;"></div>
+	                </div>
 
-					<div id="verifCajaEspera" class="text-muted py-3">
-						Escanea un producto para ver su precio sin agregarlo a la venta
-					</div>
+	                <div id="verifCajaEspera" class="text-muted py-3">
+	                    Escanea un producto o escribe su nombre para ver el precio
+	                </div>
 
-					<div id="verifCajaResultado" class="d-none py-2">
-						<span class="badge bg-dark mb-1" id="vcCodigo"></span>
-						<h4 class="fw-bold mb-1" id="vcNombre"></h4>
-						<p class="text-muted small mb-2" id="vcDesc"></p>
-						<div class="display-4 fw-bold text-success mb-2" id="vcPrecio">$0.00</div>
-						<div id="vcStock" class="small fw-bold mb-3"></div>
-						<button type="button" class="btn btn-primary btn-sm fw-bold"
-							onclick="agregarDesdeVerificador()">
-							+ Agregar al carrito actual
-						</button>
-					</div>
+	                <div id="verifCajaResultado" class="d-none py-2">
+	                    <span class="badge bg-dark mb-1" id="vcCodigo"></span>
+	                    <h4 class="fw-bold mb-1" id="vcNombre"></h4>
+	                    <p class="text-muted small mb-2" id="vcDesc"></p>
+	                    <div class="display-4 fw-bold text-success mb-2" id="vcPrecio">$0.00</div>
+	                    <div id="vcStock" class="small fw-bold mb-3"></div>
+	                    <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="agregarDesdeVerificador()">
+	                        + Agregar al carrito actual
+	                    </button>
+	                </div>
 
-					<div id="verifCajaError" class="d-none alert alert-danger py-2 mb-0">
-						Producto no encontrado
-					</div>
-				</div>
-			</div>
-		</div>
+	                <div id="verifCajaError" class="d-none alert alert-danger py-2 mb-0">
+	                    Producto no encontrado
+	                </div>
+
+	            </div>
+	        </div>
+	    </div>
 	</div>
+
 
 	<!-- MODAL DEVOLUCIÓN PARCIAL DE ARTÍCULOS -->
 	<div class="modal fade" id="modalDevolucionParcial" tabindex="-1">
@@ -590,6 +663,58 @@
 				</div>
 			</div>
 		</div>
+	</div>
+	
+	<!-- MODAL MOVIMIENTO DE EFECTIVO (FONDO / ENTRADA / RETIRO) -->
+	<div class="modal fade" id="modalMovimientoCaja" tabindex="-1">
+	    <div class="modal-dialog modal-dialog-centered">
+	        <div class="modal-content">
+	            <div class="modal-header bg-dark text-white py-2">
+	                <h6 class="modal-title fw-bold">Registrar Movimiento de Efectivo</h6>
+	                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+	            </div>
+	            <form id="formMovimientoCaja" onsubmit="guardarMovimientoCaja(event)">
+	                <div class="modal-body">
+	                    <div class="mb-3">
+	                        <label class="form-label small fw-bold">Tipo de Movimiento</label>
+	                        <select id="movTipo" class="form-select" required>
+	                            <option value="FONDO_INICIAL">Fondo Inicial de Caja (+)</option>
+	                            <option value="ENTRADA">Entrada de Efectivo (+)</option>
+	                            <option value="RETIRO">Retiro de Efectivo / Pago Proveedor (-)</option>
+	                        </select>
+	                    </div>
+	                    <div class="mb-3">
+	                        <label class="form-label small fw-bold">Monto ($)</label>
+	                        <input type="number" step="0.01" min="0.01" id="movMonto" class="form-control form-control-lg" placeholder="0.00" required>
+	                    </div>
+	                    <div class="mb-2">
+	                        <label class="form-label small fw-bold">Concepto / Motivo</label>
+	                        <input type="text" id="movConcepto" class="form-control" placeholder="Ej. Morralla inicial, Retiro parcial, Pago garrafón..." required>
+	                    </div>
+	                </div>
+	                <div class="modal-footer py-2">
+	                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+	                    <button type="submit" class="btn btn-primary btn-sm fw-bold">Guardar Movimiento</button>
+	                </div>
+	            </form>
+	        </div>
+	    </div>
+	</div>
+
+	<!-- MODAL TICKETS EN ESPERA (APARCADOS) -->
+	<div class="modal fade" id="modalVentasEspera" tabindex="-1">
+	    <div class="modal-dialog modal-dialog-centered">
+	        <div class="modal-content">
+	            <div class="modal-header bg-warning text-dark py-2">
+	                <h6 class="modal-title fw-bold">Ventas en Espera (Tickets Pausados)</h6>
+	                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+	            </div>
+	            <div class="modal-body" id="listaVentasEspera"></div>
+	            <div class="modal-footer py-2">
+	                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
+	            </div>
+	        </div>
+	    </div>
 	</div>
 
 

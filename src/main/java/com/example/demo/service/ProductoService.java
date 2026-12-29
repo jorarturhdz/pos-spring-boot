@@ -82,5 +82,14 @@ public class ProductoService {
         existente.setActivo(true);
         productoRepository.save(existente);
     }
+    
+    @Transactional(readOnly = true)
+    public List<Producto> buscarPorNombre(String termino) {
+        if (termino == null || termino.trim().isEmpty()) {
+            return List.of();
+        }
+        return productoRepository.findTop10ByNombreContainingIgnoreCaseAndActivoTrue(termino.trim());
+    }
+
 
 }

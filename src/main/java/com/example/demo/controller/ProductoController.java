@@ -70,5 +70,11 @@ public class ProductoController {
         productoService.reactivar(id);
         return ResponseEntity.noContent().build();
     }
+    
+    @GetMapping("/buscar")
+    public ResponseEntity<List<Producto>> buscarPorNombre(@RequestParam String q) {
+        return ResponseEntity.ok(productoService.buscarPorNombre(q));
+    }
+
 
 }
