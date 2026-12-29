@@ -87,7 +87,8 @@ async function cargarSesionUsuario() {
             document.getElementById('btnTabCorte').classList.remove('d-none');
         }
         if (permisosUsuarioActual.includes('PERM_GANANCIA')) {
-            document.getElementById('cardGananciaNeta').classList.remove('d-none');
+			document.getElementById('cardGananciaNeta').classList.remove('d-none');
+			document.getElementById('seccionAuditoria').classList.remove('d-none');
         }
         if (permisosUsuarioActual.includes('PERM_USUARIOS')) {
             document.getElementById('btnTabUsuarios').classList.remove('d-none');
@@ -276,11 +277,24 @@ function limpiarCarrito() {
     document.getElementById('pagoCon').value = '';
     renderizarCarrito();
     document.getElementById('inputBarcode').focus();
+	document.getElementById('referenciaPago').value = '';
 }
+
+document.getElementById('referenciaPago').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        procesarVenta();
+    }
+});
 
 function toggleEfectivo() {
     const metodo = document.getElementById('metodoPago').value;
+	const esEfectivo = metodo === 'EFECTIVO';
     document.getElementById('divEfectivo').classList.toggle('d-none', metodo !== 'EFECTIVO');
+	document.getElementById('divReferencia').classList.toggle('d-none', esEfectivo);
+	if (!esEfectivo) {
+	    document.getElementById('referenciaPago').focus();
+	}
 }
 
 function calcularCambio() {
@@ -298,10 +312,12 @@ async function procesarVenta() {
     const metodoPago = document.getElementById('metodoPago').value;
     const pagoCon = parseFloat(document.getElementById('pagoCon').value) || 0;
 
-    const payload = {
-        metodoPago: metodoPago,
-        items: carrito.map(i => ({ codigoBarras: i.codigoBarras, cantidad: i.cantidad }))
-    };
+	const payload = {
+	    metodoPago: metodoPago,
+	    referenciaPago: document.getElementById('referenciaPago').value.trim(),
+	    items: carrito.map(i => ({ codigoBarras: i.codigoBarras, cantidad: i.cantidad }))
+	};
+
 
     const resp = await fetch('/api/ventas', {
         method: 'POST',
@@ -332,6 +348,10 @@ function mostrarTicketVenta(venta, pagoCon) {
         </div>
     `).join('');
 
+    const bloqueReferencia = venta.referenciaPago
+        ? `<div class="d-flex justify-content-between"><span>REF/VOUCHER:</span><span>${venta.referenciaPago}</span></div>`
+        : '';
+
     const bloqueEfectivo = venta.metodoPago === 'EFECTIVO' && pagoCon > 0 ? `
         <div class="d-flex justify-content-between"><span>PAGO CON:</span><span>$${pagoCon.toFixed(2)}</span></div>
         <div class="d-flex justify-content-between"><span>CAMBIO:</span><span>$${cambio.toFixed(2)}</span></div>
@@ -352,6 +372,7 @@ function mostrarTicketVenta(venta, pagoCon) {
             <span>$${venta.total.toFixed(2)}</span>
         </div>
         <div class="d-flex justify-content-between"><span>MÉTODO:</span><span>${venta.metodoPago}</span></div>
+        ${bloqueReferencia}
         ${bloqueEfectivo}
         <div class="ticket-linea"></div>
         <div class="text-center small mt-2">¡Gracias por su compra!</div>
@@ -359,6 +380,7 @@ function mostrarTicketVenta(venta, pagoCon) {
 
     new bootstrap.Modal(document.getElementById('modalTicket')).show();
 }
+
 
 function imprimirTicketCorte() {
     if (!ultimoCorte) return alert('Primero actualiza el corte de caja');
@@ -434,8 +456,9 @@ function verBarcode(codigo, nombre) {
     new bootstrap.Modal(document.getElementById('modalBarcode')).show();
 }
 
-async function cargarCorteCaja() {
+let historialVentasActual = [];
 
+async function cargarCorteCaja() {
     inicializarFechasCorte();
     const inicio = document.getElementById('corteInicio').value;
     const fin = document.getElementById('corteFin').value;
@@ -448,7 +471,7 @@ async function cargarCorteCaja() {
     ]);
 
     const corte = await respCorte.json();
-    const ventas = await respVentas.json();
+    historialVentasActual = await respVentas.json();
     ultimoCorte = corte;
 
     document.getElementById('corteIngreso').textContent = `$${corte.ingresoTotal.toFixed(2)}`;
@@ -459,25 +482,85 @@ async function cargarCorteCaja() {
     document.getElementById('corteTransferencia').textContent = `$${corte.totalTransferencia.toFixed(2)}`;
 
     const tbody = document.getElementById('tablaHistorialVentas');
-    if (ventas.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Aún no hay ventas registradas hoy</td></tr>';
+    if (historialVentasActual.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3">No hay ventas en este intervalo de tiempo</td></tr>';
         return;
     }
 
-    tbody.innerHTML = ventas.map(v => {
-        const hora = new Date(v.fechaHora).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        const resumenItems = v.detalles.map(d => `${d.cantidad}x ${d.producto.nombre}`).join(', ');
+    const puedeCancelar = permisosUsuarioActual.includes('PERM_CANCELAR');
+
+	tbody.innerHTML = historialVentasActual.map(v => {
+	    const hora = new Date(v.fechaHora).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+	    const resumenItems = v.detalles.map(d => `${d.cantidad}x ${d.producto.nombre}`).join(', ');
+	    const esCancelada = v.estado === 'CANCELADA';
+	    const infoRef = v.referenciaPago ? `<div class="small text-muted mt-1">Ref: ${v.referenciaPago}</div>` : '';
+
+	    const badgeEstado = esCancelada
+	        ? '<span class="badge bg-danger">CANCELADA</span>'
+	        : '<span class="badge bg-success">COMPLETADA</span>';
+
+	    const claseTotal = esCancelada ? 'text-decoration-line-through text-muted' : 'fw-bold';
+
+	    const btnReimprimir = `<button class="btn btn-sm btn-outline-dark me-1" onclick="reimprimirTicket(${v.id})">Reimprimir</button>`;
+	    const btnDevolver = (!esCancelada && puedeCancelar)
+	        ? `<button class="btn btn-sm btn-outline-warning text-dark me-1" onclick="abrirModalDevolucion(${v.id})">Devolver</button>`
+	        : '';
+	    const btnCancelar = (!esCancelada && puedeCancelar)
+	        ? `<button class="btn btn-sm btn-outline-danger" onclick="cancelarTicket(${v.id}, '${v.folio}')">Cancelar</button>`
+	        : '';
+
+	    return `
+	        <tr class="${esCancelada ? 'table-light' : ''}">
+	            <td><span class="badge bg-dark">${v.folio}</span></td>
+	            <td>${hora}</td>
+	            <td><span class="badge bg-info text-dark">${v.metodoPago}</span>${infoRef}</td>
+	            <td><small>${resumenItems}</small></td>
+	            <td class="${claseTotal}">$${v.total.toFixed(2)}</td>
+	            <td>${badgeEstado}</td>
+	            <td class="text-nowrap">${btnReimprimir}${btnDevolver}${btnCancelar}</td>
+	        </tr>
+	    `;
+	}).join('');
+
+	
+	if (permisosUsuarioActual.includes('PERM_GANANCIA')) {
+	    cargarAuditoria(query);
+	}
+
+}
+
+async function cargarAuditoria(query) {
+    const resp = await fetch(`/api/ventas/auditoria${query}`);
+    if (!resp.ok) return;
+
+    const registros = await resp.json();
+    const tbody = document.getElementById('tablaAuditoria');
+
+    if (registros.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3">Sin cancelaciones ni devoluciones en este turno</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = registros.map(r => {
+        const hora = new Date(r.fechaHora).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const badgeTipo = r.tipoMovimiento === 'CANCELACION_TOTAL'
+            ? '<span class="badge bg-danger">CANCELACIÓN TOTAL</span>'
+            : '<span class="badge bg-warning text-dark">DEVOLUCIÓN PARCIAL</span>';
+
         return `
             <tr>
-                <td><span class="badge bg-dark">${v.folio}</span></td>
                 <td>${hora}</td>
-                <td><span class="badge bg-info text-dark">${v.metodoPago}</span></td>
-                <td><small>${resumenItems}</small></td>
-                <td class="fw-bold">$${v.total.toFixed(2)}</td>
+                <td><span class="badge bg-dark">${r.folioVenta}</span></td>
+                <td>${badgeTipo}</td>
+                <td>${r.detalleAfectado}</td>
+                <td class="fw-bold text-danger">-$${r.montoDevuelto.toFixed(2)}</td>
+                <td><em>"${r.motivo}"</em></td>
+                <td><span class="badge bg-secondary">${r.usuarioEjecuto}</span></td>
             </tr>
         `;
     }).join('');
 }
+
 
 
 async function cargarPerfiles() {
@@ -782,8 +865,132 @@ function agregarDesdeVerificador() {
     escanearProducto();
 }
 
+async function cancelarTicket(id, folio) {
+    const motivo = prompt(`Estás a punto de CANCELAR el ticket ${folio}.\nEscribe el motivo obligatorio de la cancelación:`);
+    if (motivo === null) return; // Presionó Cancelar en el cuadro
+    if (motivo.trim().length < 5) {
+        return alert('Debes ingresar un motivo válido (mínimo 5 caracteres).');
+    }
+
+    const resp = await fetch(`/api/ventas/${id}/cancelar`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ motivo: motivo.trim() })
+    });
+    const data = await resp.json();
+
+    if (resp.ok) {
+        cargarCorteCaja();
+        mostrarTicketCancelacion(data);
+    } else {
+        alert(`Error: ${data.mensaje || 'No se pudo cancelar el ticket'}`);
+    }
+}
+
+function mostrarTicketCancelacion(venta) {
+    const fecha = new Date().toLocaleString();
+    const usuario = document.getElementById('lblUsuarioInfo').textContent;
+
+    const filas = venta.detalles.map(d => `
+        <div class="d-flex justify-content-between">
+            <span>+${d.cantidad}x ${d.producto.nombre}</span>
+            <span>-$${d.subtotal.toFixed(2)}</span>
+        </div>
+    `).join('');
+
+    document.getElementById('areaImpresionTicket').innerHTML = `
+        <div class="text-center fw-bold">PUNTO DE VENTA POS</div>
+        <div class="text-center fw-bold">*** COMPROBANTE CANCELACIÓN ***</div>
+        <div class="ticket-linea"></div>
+        <div><strong>Folio Cancelado:</strong> ${venta.folio}</div>
+        <div><strong>Fecha Cancelación:</strong> ${fecha}</div>
+        <div><strong>Autorizó:</strong> ${usuario}</div>
+        <div class="ticket-linea"></div>
+        <div class="small fw-bold mb-1">Artículos reintegrados a stock:</div>
+        ${filas}
+        <div class="ticket-linea"></div>
+        <div class="d-flex justify-content-between fw-bold fs-6">
+            <span>TOTAL DEVUELTO:</span>
+            <span>$${venta.total.toFixed(2)}</span>
+        </div>
+        <div class="d-flex justify-content-between"><span>MÉTODO ORIGINAL:</span><span>${venta.metodoPago}</span></div>
+        <div class="ticket-linea"></div>
+        <div class="text-center small mt-2">Inventario restaurado</div>
+    `;
+
+    new bootstrap.Modal(document.getElementById('modalTicket')).show();
+}
 
 
+function reimprimirTicket(ventaId) {
+    const venta = historialVentasActual.find(v => v.id === ventaId);
+    if (!venta) return;
 
+    if (venta.estado === 'CANCELADA') {
+        mostrarTicketCancelacion(venta);
+    } else {
+        mostrarTicketVenta(venta, 0);
+    }
+}
+
+let ventaDevolucionId = null;
+
+function abrirModalDevolucion(ventaId) {
+    const venta = historialVentasActual.find(v => v.id === ventaId);
+    if (!venta) return;
+
+    ventaDevolucionId = ventaId;
+    document.getElementById('devFolio').textContent = venta.folio;
+    document.getElementById('motivoDevolucionParcial').value = '';
+
+    const tbody = document.getElementById('tablaArticulosDevolucion');
+    tbody.innerHTML = venta.detalles.map(d => `
+        <tr>
+            <td class="fw-bold">${d.producto.nombre}</td>
+            <td>${d.cantidad} uds</td>
+            <td>
+                <input type="number" id="cantDev_${d.id}" class="form-control form-control-sm text-center"
+                       value="1" min="1" max="${d.cantidad}">
+            </td>
+            <td class="text-end">
+                <button class="btn btn-sm btn-warning fw-bold" onclick="procesarDevolucionParcial(${d.id})">
+                    Devolver
+                </button>
+            </td>
+        </tr>
+    `).join('');
+
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalDevolucionParcial')).show();
+}
+
+async function procesarDevolucionParcial(detalleId) {
+    const motivo = document.getElementById('motivoDevolucionParcial').value.trim();
+    if (motivo.length < 5) {
+        document.getElementById('motivoDevolucionParcial').focus();
+        return alert('Por favor escribe un motivo válido (mínimo 5 caracteres) antes de devolver.');
+    }
+
+    const cantidad = parseInt(document.getElementById(`cantDev_${detalleId}`).value);
+    if (isNaN(cantidad) || cantidad <= 0) return alert('Ingresa una cantidad válida');
+
+    const resp = await fetch(`/api/ventas/${ventaDevolucionId}/devolucion-parcial`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            detalleId: detalleId,
+            cantidadDevolver: cantidad,
+            motivo: motivo
+        })
+    });
+    const data = await resp.json();
+
+    if (resp.ok) {
+        bootstrap.Modal.getInstance(document.getElementById('modalDevolucionParcial')).hide();
+        await cargarCorteCaja();
+        alert(`Devolución aplicada. Nuevo total del ticket ${data.folio}: $${data.total.toFixed(2)}`);
+    } else {
+        alert(`Error: ${data.mensaje || 'No se pudo procesar la devolución'}`);
+    }
+}
 
 

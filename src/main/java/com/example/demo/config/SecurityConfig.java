@@ -31,6 +31,9 @@ public class SecurityConfig {
 						.requestMatchers("/api/productos/**").hasAuthority("PERM_INVENTARIO")
 						.requestMatchers("/api/ventas/corte-dia", "/api/ventas/hoy").hasAuthority("PERM_CORTE")
 						.requestMatchers("/api/usuarios/**", "/api/perfiles/**").hasAuthority("PERM_USUARIOS")
+					    .requestMatchers(HttpMethod.PATCH, "/api/ventas/*/cancelar").hasAuthority("PERM_CANCELAR")
+					    .requestMatchers(HttpMethod.POST, "/api/ventas/*/devolucion-parcial").hasAuthority("PERM_CANCELAR")
+					    .requestMatchers(HttpMethod.GET, "/api/ventas/auditoria").hasAuthority("PERM_GANANCIA")
 
 						.anyRequest().authenticated())
 				.formLogin(form -> form.loginPage("/login.html").loginProcessingUrl("/login")

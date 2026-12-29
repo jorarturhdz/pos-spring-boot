@@ -9,6 +9,8 @@ public record VentaRequest(
     @NotBlank(message = "El método de pago es obligatorio")
     String metodoPago,
 
+    String referenciaPago,
+
     @NotEmpty(message = "La venta debe tener al menos un producto")
     @Valid
     List<ItemVentaRequest> items

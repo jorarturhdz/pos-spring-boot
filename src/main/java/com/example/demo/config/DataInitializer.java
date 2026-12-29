@@ -18,12 +18,12 @@ public class DataInitializer implements CommandLineRunner {
     	
     	Perfil adminPerfil = perfilRepository.findByNombre("ROLE_ADMIN")
     	        .orElse(Perfil.builder().nombre("ROLE_ADMIN").descripcion("Administrador - Acceso total").build());
-    	adminPerfil.setPermisos(List.of("PERM_CAJA", "PERM_INVENTARIO", "PERM_CORTE", "PERM_GANANCIA", "PERM_USUARIOS"));
+        adminPerfil.setPermisos(List.of("PERM_CAJA", "PERM_INVENTARIO", "PERM_CORTE", "PERM_GANANCIA", "PERM_USUARIOS", "PERM_CANCELAR"));
     	perfilRepository.save(adminPerfil);
 
     	Perfil cajeroPerfil = perfilRepository.findByNombre("ROLE_CAJERO")
     	        .orElse(Perfil.builder().nombre("ROLE_CAJERO").descripcion("Cajero - Caja y Corte de turno").build());
-    	cajeroPerfil.setPermisos(List.of("PERM_CAJA", "PERM_CORTE"));
+    	cajeroPerfil.setPermisos(List.of("PERM_CAJA", "PERM_CORTE", "PERM_CANCELAR"));
     	perfilRepository.save(cajeroPerfil);
 
     }

@@ -14,10 +14,14 @@
 	<nav class="navbar navbar-dark bg-dark px-4 mb-4">
 		<span class="navbar-brand fw-bold">Punto de Venta Spring Boot</span>
 		<div class="d-flex align-items-center">
-			<button class="btn btn-outline-light btn-sm me-2 d-none" id="btnTabCaja" onclick="mostrarTab('caja')">Caja / Ventas</button>
-			<button class="btn btn-outline-light btn-sm me-2 d-none" id="btnTabInventario" onclick="mostrarTab('inventario')">Inventario & Códigos</button>
-			<button class="btn btn-outline-light btn-sm me-2 d-none" id="btnTabCorte" onclick="mostrarTab('corte')">Corte de Caja</button>
-			<button class="btn btn-outline-light btn-sm me-3 d-none" id="btnTabUsuarios" onclick="mostrarTab('usuarios')">Usuarios</button>
+			<button class="btn btn-outline-light btn-sm me-2 d-none" id="btnTabCaja" onclick="mostrarTab('caja')">Caja /
+				Ventas</button>
+			<button class="btn btn-outline-light btn-sm me-2 d-none" id="btnTabInventario"
+				onclick="mostrarTab('inventario')">Inventario & Códigos</button>
+			<button class="btn btn-outline-light btn-sm me-2 d-none" id="btnTabCorte"
+				onclick="mostrarTab('corte')">Corte de Caja</button>
+			<button class="btn btn-outline-light btn-sm me-3 d-none" id="btnTabUsuarios"
+				onclick="mostrarTab('usuarios')">Usuarios</button>
 
 
 			<span class="badge bg-warning text-dark me-3" id="lblUsuarioInfo">Cargando...</span>
@@ -33,10 +37,12 @@
 				<div class="card shadow-sm">
 					<div class="card-body">
 						<div class="d-flex justify-content-between align-items-center mb-2">
-						    <label class="form-label fw-bold text-muted mb-0">Escanear o escribir Código de Barras (Presiona Enter)</label>
-						    <button type="button" class="btn btn-outline-info text-dark btn-sm fw-bold" onclick="abrirVerificadorCaja()">
-						        Verificar Precio (F2)
-						    </button>
+							<label class="form-label fw-bold text-muted mb-0">Escanear o escribir Código de Barras
+								(Presiona Enter)</label>
+							<button type="button" class="btn btn-outline-info text-dark btn-sm fw-bold"
+								onclick="abrirVerificadorCaja()">
+								Verificar Precio (F2)
+							</button>
 						</div>
 						<div class="input-group mb-3">
 							<input type="text" id="inputBarcode" class="form-control barcode-input"
@@ -92,6 +98,13 @@
 								oninput="calcularCambio()">
 							<div class="mt-2 fs-5 fw-bold text-success">Cambio: <span id="lblCambio">$0.00</span></div>
 						</div>
+						
+						<div id="divReferencia" class="mb-3 d-none">
+						    <label class="form-label fw-bold">Folio de Voucher / Referencia</label>
+						    <input type="text" id="referenciaPago" class="form-control form-control-lg" 
+						           placeholder="Ej. AUT-984321">
+						</div>
+
 
 						<button class="btn btn-success btn-lg w-100 fw-bold mt-2" onclick="procesarVenta()">Cobrar
 							Venta</button>
@@ -107,14 +120,17 @@
 			<div class="col-md-4">
 				<div class="card shadow-sm">
 					<div class="card-header fw-bold d-flex justify-content-between align-items-center">
-					    <span>Catálogo e Inventario</span>
-					    <div class="d-flex align-items-center gap-3">
-					        <div class="form-check form-switch mb-0">
-					            <input class="form-check-input" type="checkbox" id="chkVerInactivos" onchange="cargarInventario()">
-					            <label class="form-check-label small fw-normal" for="chkVerInactivos">Ver eliminados</label>
-					        </div>
-					        <button class="btn btn-sm btn-outline-primary" onclick="cargarInventario()">Actualizar</button>
-					    </div>
+						<span>Catálogo e Inventario</span>
+						<div class="d-flex align-items-center gap-3">
+							<div class="form-check form-switch mb-0">
+								<input class="form-check-input" type="checkbox" id="chkVerInactivos"
+									onchange="cargarInventario()">
+								<label class="form-check-label small fw-normal" for="chkVerInactivos">Ver
+									eliminados</label>
+							</div>
+							<button class="btn btn-sm btn-outline-primary"
+								onclick="cargarInventario()">Actualizar</button>
+						</div>
 					</div>
 
 					<div class="card-body">
@@ -183,25 +199,27 @@
 		<!-- SECCIÓN 3: CORTE DE CAJA E HISTORIAL -->
 		<div id="tabCorte" class="d-none">
 			<div class="card shadow-sm mb-4">
-			    <div class="card-body">
-			        <div class="row g-3 align-items-end">
-			            <div class="col-md-4">
-			                <label class="form-label small fw-bold">Inicio del Turno / Intervalo</label>
-			                <input type="datetime-local" id="corteInicio" class="form-control">
-			            </div>
-			            <div class="col-md-4">
-			                <label class="form-label small fw-bold">Fin del Turno / Intervalo</label>
-			                <input type="datetime-local" id="corteFin" class="form-control">
-			            </div>
-			            <div class="col-md-4 d-flex gap-2">
-			                <button class="btn btn-primary w-100 fw-bold" onclick="cargarCorteCaja()">Consultar Turno</button>
-			                <button class="btn btn-dark w-100 fw-bold" onclick="imprimirTicketCorte()">Imprimir Corte</button>
-			            </div>
-			        </div>
-			    </div>
+				<div class="card-body">
+					<div class="row g-3 align-items-end">
+						<div class="col-md-4">
+							<label class="form-label small fw-bold">Inicio del Turno / Intervalo</label>
+							<input type="datetime-local" id="corteInicio" class="form-control">
+						</div>
+						<div class="col-md-4">
+							<label class="form-label small fw-bold">Fin del Turno / Intervalo</label>
+							<input type="datetime-local" id="corteFin" class="form-control">
+						</div>
+						<div class="col-md-4 d-flex gap-2">
+							<button class="btn btn-primary w-100 fw-bold" onclick="cargarCorteCaja()">Consultar
+								Turno</button>
+							<button class="btn btn-dark w-100 fw-bold" onclick="imprimirTicketCorte()">Imprimir
+								Corte</button>
+						</div>
+					</div>
+				</div>
 			</div>
 
-			
+
 
 
 			<div class="row g-3 mb-4">
@@ -260,112 +278,158 @@
 								<th>Método de Pago</th>
 								<th>Artículos</th>
 								<th>Total</th>
+								<th>Estado</th>
+								<th>Acción</th>
 							</tr>
 						</thead>
 						<tbody id="tablaHistorialVentas"></tbody>
 					</table>
 				</div>
 			</div>
-		</div>
-		
-		<!-- SECCIÓN 4: GESTIÓN DE USUARIOS Y ROLES -->
-		<div id="tabUsuarios" class="row g-4 d-none">
-			<div class="col-md-4">
-			    <!-- TARJETA 1: NUEVO PERFIL -->
-			    <div class="card shadow-sm mb-3">
-			        <div class="card-header fw-bold bg-secondary text-white">Nuevo Perfil / Rol</div>
-			        <div class="card-body">
-						<form id="formPerfil" onsubmit="guardarPerfil(event)">
-						    <div class="mb-2">
-						        <label class="form-label small fw-bold">Nombre del Perfil</label>
-						        <input type="text" id="perfilNombre" class="form-control" placeholder="ej. SUPERVISOR" required>
-						    </div>
-						    <div class="mb-2">
-						        <label class="form-label small fw-bold">Descripción</label>
-						        <input type="text" id="perfilDesc" class="form-control" placeholder="ej. Supervisor de turno">
-						    </div>
-						    <div class="mb-3">
-						        <label class="form-label small fw-bold d-block">Permisos de Acceso:</label>
-						        <div class="form-check">
-						            <input class="form-check-input chk-permiso" type="checkbox" value="PERM_CAJA" id="permCaja" checked>
-						            <label class="form-check-label small" for="permCaja">Caja / Cobrar Ventas</label>
-						        </div>
-						        <div class="form-check">
-						            <input class="form-check-input chk-permiso" type="checkbox" value="PERM_INVENTARIO" id="permInventario">
-						            <label class="form-check-label small" for="permInventario">Inventario & Productos</label>
-						        </div>
-						        <div class="form-check">
-						            <input class="form-check-input chk-permiso" type="checkbox" value="PERM_CORTE" id="permCorte" checked>
-						            <label class="form-check-label small" for="permCorte">Corte de Caja</label>
-						        </div>
-						        <div class="form-check">
-						            <input class="form-check-input chk-permiso" type="checkbox" value="PERM_GANANCIA" id="permGanancia">
-						            <label class="form-check-label small" for="permGanancia">Ver Ganancia Neta en Corte</label>
-						        </div>
-						        <div class="form-check">
-						            <input class="form-check-input chk-permiso" type="checkbox" value="PERM_USUARIOS" id="permUsuarios">
-						            <label class="form-check-label small" for="permUsuarios">Administrar Usuarios y Perfiles</label>
-						        </div>
-						    </div>
-						    <button type="submit" class="btn btn-secondary btn-sm w-100 fw-bold">Agregar Perfil</button>
-						</form>
 
-			        </div>
-			    </div>
-
-			    <!-- TARJETA 2: NUEVO USUARIO -->
-			    <div class="card shadow-sm">
-			        <div class="card-header fw-bold bg-dark text-white">Nuevo Usuario</div>
-			        <div class="card-body">
-			            <form id="formUsuario" onsubmit="guardarUsuario(event)">
-			                <div class="mb-2">
-			                    <label class="form-label small fw-bold">Usuario (Login)</label>
-			                    <input type="text" id="usrUsername" class="form-control" placeholder="ej. cajero2" required>
-			                </div>
-			                <div class="mb-2">
-			                    <label class="form-label small fw-bold">Nombre Completo</label>
-			                    <input type="text" id="usrNombre" class="form-control" placeholder="ej. Juan Pérez" required>
-			                </div>
-			                <div class="mb-2">
-			                    <label class="form-label small fw-bold">Contraseña</label>
-			                    <input type="password" id="usrPassword" class="form-control" required>
-			                </div>
-			                <div class="mb-3">
-			                    <label class="form-label small fw-bold">Perfil / Permisos</label>
-			                    <select id="usrRol" class="form-select" required></select>
-			                </div>
-			                <button type="submit" class="btn btn-dark w-100 fw-bold">Crear Usuario</button>
-			            </form>
-			        </div>
-			    </div>
+			<!-- BITÁCORA DE AUDITORÍA (SOLO ADMIN) -->
+			<div id="seccionAuditoria" class="card shadow-sm border-danger mt-4 d-none">
+				<div class="card-header bg-danger text-white fw-bold">
+					Bitácora de Auditoría: Cancelaciones y Devoluciones
+				</div>
+				<div class="card-body table-responsive">
+					<table class="table table-sm table-hover align-middle">
+						<thead>
+							<tr>
+								<th>Hora</th>
+								<th>Folio Ticket</th>
+								<th>Tipo</th>
+								<th>Detalle Afectado</th>
+								<th>Monto Devuelto</th>
+								<th>Motivo Registrado</th>
+								<th>Usuario</th>
+							</tr>
+						</thead>
+						<tbody id="tablaAuditoria"></tbody>
+					</table>
+				</div>
 			</div>
 
 
-		    <div class="col-md-8">
-		        <div class="card shadow-sm">
-		            <div class="card-header fw-bold d-flex justify-content-between align-items-center">
-		                <span>Personal Registrado</span>
-		                <button class="btn btn-sm btn-outline-dark" onclick="cargarUsuarios()">Actualizar</button>
-		            </div>
-		            <div class="card-body table-responsive">
-		                <table class="table table-striped align-middle">
-		                    <thead>
-		                        <tr>
-		                            <th>Usuario</th>
-		                            <th>Nombre Completo</th>
-		                            <th>Rol</th>
-		                            <th>Estado</th>
-		                            <th>Acción</th>
-		                        </tr>
-		                    </thead>
-		                    <tbody id="tablaUsuarios"></tbody>
-		                </table>
-		            </div>
-		        </div>
-		    </div>
 		</div>
 
-		
+		<!-- SECCIÓN 4: GESTIÓN DE USUARIOS Y ROLES -->
+		<div id="tabUsuarios" class="row g-4 d-none">
+			<div class="col-md-4">
+				<!-- TARJETA 1: NUEVO PERFIL -->
+				<div class="card shadow-sm mb-3">
+					<div class="card-header fw-bold bg-secondary text-white">Nuevo Perfil / Rol</div>
+					<div class="card-body">
+						<form id="formPerfil" onsubmit="guardarPerfil(event)">
+							<div class="mb-2">
+								<label class="form-label small fw-bold">Nombre del Perfil</label>
+								<input type="text" id="perfilNombre" class="form-control" placeholder="ej. SUPERVISOR"
+									required>
+							</div>
+							<div class="mb-2">
+								<label class="form-label small fw-bold">Descripción</label>
+								<input type="text" id="perfilDesc" class="form-control"
+									placeholder="ej. Supervisor de turno">
+							</div>
+							<div class="mb-3">
+								<label class="form-label small fw-bold d-block">Permisos de Acceso:</label>
+								<div class="form-check">
+									<input class="form-check-input chk-permiso" type="checkbox" value="PERM_CAJA"
+										id="permCaja" checked>
+									<label class="form-check-label small" for="permCaja">Caja / Cobrar Ventas</label>
+								</div>
+								<div class="form-check">
+									<input class="form-check-input chk-permiso" type="checkbox" value="PERM_INVENTARIO"
+										id="permInventario">
+									<label class="form-check-label small" for="permInventario">Inventario &
+										Productos</label>
+								</div>
+								<div class="form-check">
+									<input class="form-check-input chk-permiso" type="checkbox" value="PERM_CORTE"
+										id="permCorte" checked>
+									<label class="form-check-label small" for="permCorte">Corte de Caja</label>
+								</div>
+								<div class="form-check">
+									<input class="form-check-input chk-permiso" type="checkbox" value="PERM_GANANCIA"
+										id="permGanancia">
+									<label class="form-check-label small" for="permGanancia">Ver Ganancia Neta en
+										Corte</label>
+								</div>
+								<div class="form-check">
+									<input class="form-check-input chk-permiso" type="checkbox" value="PERM_USUARIOS"
+										id="permUsuarios">
+									<label class="form-check-label small" for="permUsuarios">Administrar Usuarios y
+										Perfiles</label>
+								</div>
+								<div class="form-check">
+									<input class="form-check-input chk-permiso" type="checkbox" value="PERM_CANCELAR"
+										id="permCancelar">
+									<label class="form-check-label small" for="permCancelar">Cancelar Tickets y Devolver
+										Stock</label>
+								</div>
+
+							</div>
+							<button type="submit" class="btn btn-secondary btn-sm w-100 fw-bold">Agregar Perfil</button>
+						</form>
+
+					</div>
+				</div>
+
+				<!-- TARJETA 2: NUEVO USUARIO -->
+				<div class="card shadow-sm">
+					<div class="card-header fw-bold bg-dark text-white">Nuevo Usuario</div>
+					<div class="card-body">
+						<form id="formUsuario" onsubmit="guardarUsuario(event)">
+							<div class="mb-2">
+								<label class="form-label small fw-bold">Usuario (Login)</label>
+								<input type="text" id="usrUsername" class="form-control" placeholder="ej. cajero2"
+									required>
+							</div>
+							<div class="mb-2">
+								<label class="form-label small fw-bold">Nombre Completo</label>
+								<input type="text" id="usrNombre" class="form-control" placeholder="ej. Juan Pérez"
+									required>
+							</div>
+							<div class="mb-2">
+								<label class="form-label small fw-bold">Contraseña</label>
+								<input type="password" id="usrPassword" class="form-control" required>
+							</div>
+							<div class="mb-3">
+								<label class="form-label small fw-bold">Perfil / Permisos</label>
+								<select id="usrRol" class="form-select" required></select>
+							</div>
+							<button type="submit" class="btn btn-dark w-100 fw-bold">Crear Usuario</button>
+						</form>
+					</div>
+				</div>
+			</div>
+
+
+			<div class="col-md-8">
+				<div class="card shadow-sm">
+					<div class="card-header fw-bold d-flex justify-content-between align-items-center">
+						<span>Personal Registrado</span>
+						<button class="btn btn-sm btn-outline-dark" onclick="cargarUsuarios()">Actualizar</button>
+					</div>
+					<div class="card-body table-responsive">
+						<table class="table table-striped align-middle">
+							<thead>
+								<tr>
+									<th>Usuario</th>
+									<th>Nombre Completo</th>
+									<th>Rol</th>
+									<th>Estado</th>
+									<th>Acción</th>
+								</tr>
+							</thead>
+							<tbody id="tablaUsuarios"></tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+		</div>
+
+
 	</div>
 
 	<!-- MODAL PARA VER CÓDIGO DE BARRAS -->
@@ -378,114 +442,156 @@
 			</div>
 		</div>
 	</div>
-	
+
 	<!-- MODAL PARA EDITAR PRODUCTO / RESURTIR STOCK -->
 	<div class="modal fade" id="modalEditarProducto" tabindex="-1">
-	    <div class="modal-dialog modal-dialog-centered">
-	        <div class="modal-content">
-	            <div class="modal-header bg-warning text-dark">
-	                <h5 class="modal-title fw-bold">Editar Producto / Resurtir Stock</h5>
-	                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-	            </div>
-	            <form id="formEditarProducto" onsubmit="actualizarProducto(event)">
-	                <div class="modal-body">
-	                    <input type="hidden" id="editProdId">
-	                    <div class="mb-2">
-	                        <label class="form-label small fw-bold">Código de Barras</label>
-	                        <input type="text" id="editProdCodigo" class="form-control" required>
-	                    </div>
-	                    <div class="mb-2">
-	                        <label class="form-label small fw-bold">Nombre</label>
-	                        <input type="text" id="editProdNombre" class="form-control" required>
-	                    </div>
-	                    <div class="mb-2">
-	                        <label class="form-label small fw-bold">Descripción</label>
-	                        <input type="text" id="editProdDesc" class="form-control">
-	                    </div>
-	                    <div class="row g-2 mb-2">
-	                        <div class="col">
-	                            <label class="form-label small fw-bold">Precio Compra ($)</label>
-	                            <input type="number" step="0.01" id="editProdCompra" class="form-control" required>
-	                        </div>
-	                        <div class="col">
-	                            <label class="form-label small fw-bold">Precio Venta ($)</label>
-	                            <input type="number" step="0.01" id="editProdVenta" class="form-control" required>
-	                        </div>
-	                    </div>
-	                    <div class="row g-2">
-	                        <div class="col">
-	                            <label class="form-label small fw-bold">Stock Actual</label>
-	                            <input type="number" id="editProdStock" class="form-control" required>
-	                        </div>
-	                        <div class="col">
-	                            <label class="form-label small fw-bold">Stock Mínimo</label>
-	                            <input type="number" id="editProdMinimo" class="form-control" required>
-	                        </div>
-	                    </div>
-	                </div>
-	                <div class="modal-footer">
-	                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-	                    <button type="submit" class="btn btn-warning fw-bold">Guardar Cambios</button>
-	                </div>
-	            </form>
-	        </div>
-	    </div>
+		<div class="modal-dialog modal-dialog-centered">
+			<div class="modal-content">
+				<div class="modal-header bg-warning text-dark">
+					<h5 class="modal-title fw-bold">Editar Producto / Resurtir Stock</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+				</div>
+				<form id="formEditarProducto" onsubmit="actualizarProducto(event)">
+					<div class="modal-body">
+						<input type="hidden" id="editProdId">
+						<div class="mb-2">
+							<label class="form-label small fw-bold">Código de Barras</label>
+							<input type="text" id="editProdCodigo" class="form-control" required>
+						</div>
+						<div class="mb-2">
+							<label class="form-label small fw-bold">Nombre</label>
+							<input type="text" id="editProdNombre" class="form-control" required>
+						</div>
+						<div class="mb-2">
+							<label class="form-label small fw-bold">Descripción</label>
+							<input type="text" id="editProdDesc" class="form-control">
+						</div>
+						<div class="row g-2 mb-2">
+							<div class="col">
+								<label class="form-label small fw-bold">Precio Compra ($)</label>
+								<input type="number" step="0.01" id="editProdCompra" class="form-control" required>
+							</div>
+							<div class="col">
+								<label class="form-label small fw-bold">Precio Venta ($)</label>
+								<input type="number" step="0.01" id="editProdVenta" class="form-control" required>
+							</div>
+						</div>
+						<div class="row g-2">
+							<div class="col">
+								<label class="form-label small fw-bold">Stock Actual</label>
+								<input type="number" id="editProdStock" class="form-control" required>
+							</div>
+							<div class="col">
+								<label class="form-label small fw-bold">Stock Mínimo</label>
+								<input type="number" id="editProdMinimo" class="form-control" required>
+							</div>
+						</div>
+					</div>
+					<div class="modal-footer">
+						<button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+						<button type="submit" class="btn btn-warning fw-bold">Guardar Cambios</button>
+					</div>
+				</form>
+			</div>
+		</div>
 	</div>
 
-	
+
 	<!-- MODAL VISTA PREVIA E IMPRESIÓN DE TICKET -->
 	<div class="modal fade" id="modalTicket" tabindex="-1">
-	    <div class="modal-dialog modal-dialog-centered">
-	        <div class="modal-content">
-	            <div class="modal-header bg-dark text-white py-2">
-	                <h6 class="modal-title fw-bold">Comprobante / Ticket</h6>
-	                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-	            </div>
-	            <div class="modal-body bg-light">
-	                <div id="areaImpresionTicket" class="ticket-preview"></div>
-	            </div>
-	            <div class="modal-footer py-2">
-	                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
-	                <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="window.print()">Imprimir Ticket</button>
-	            </div>
-	        </div>
-	    </div>
+		<div class="modal-dialog modal-dialog-centered">
+			<div class="modal-content">
+				<div class="modal-header bg-dark text-white py-2">
+					<h6 class="modal-title fw-bold">Comprobante / Ticket</h6>
+					<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+				</div>
+				<div class="modal-body bg-light">
+					<div id="areaImpresionTicket" class="ticket-preview"></div>
+				</div>
+				<div class="modal-footer py-2">
+					<button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
+					<button type="button" class="btn btn-primary btn-sm fw-bold" onclick="window.print()">Imprimir
+						Ticket</button>
+				</div>
+			</div>
+		</div>
 	</div>
 
 	<!-- MODAL VERIFICADOR RÁPIDO EN CAJA -->
 	<div class="modal fade" id="modalVerificadorCaja" tabindex="-1">
-	    <div class="modal-dialog modal-dialog-centered">
-	        <div class="modal-content">
-	            <div class="modal-header bg-info text-dark py-2">
-	                <h6 class="modal-title fw-bold">Verificador Rápido de Precios</h6>
-	                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-	            </div>
-	            <div class="modal-body text-center p-4">
-	                <input type="text" id="inputVerifCaja" class="form-control form-control-lg text-center fw-bold mb-3"
-	                       placeholder="Escanea o escribe el código..." autocomplete="off">
+		<div class="modal-dialog modal-dialog-centered">
+			<div class="modal-content">
+				<div class="modal-header bg-info text-dark py-2">
+					<h6 class="modal-title fw-bold">Verificador Rápido de Precios</h6>
+					<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+				</div>
+				<div class="modal-body text-center p-4">
+					<input type="text" id="inputVerifCaja" class="form-control form-control-lg text-center fw-bold mb-3"
+						placeholder="Escanea o escribe el código..." autocomplete="off">
 
-	                <div id="verifCajaEspera" class="text-muted py-3">
-	                    Escanea un producto para ver su precio sin agregarlo a la venta
-	                </div>
+					<div id="verifCajaEspera" class="text-muted py-3">
+						Escanea un producto para ver su precio sin agregarlo a la venta
+					</div>
 
-	                <div id="verifCajaResultado" class="d-none py-2">
-	                    <span class="badge bg-dark mb-1" id="vcCodigo"></span>
-	                    <h4 class="fw-bold mb-1" id="vcNombre"></h4>
-	                    <p class="text-muted small mb-2" id="vcDesc"></p>
-	                    <div class="display-4 fw-bold text-success mb-2" id="vcPrecio">$0.00</div>
-	                    <div id="vcStock" class="small fw-bold mb-3"></div>
-	                    <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="agregarDesdeVerificador()">
-	                        + Agregar al carrito actual
-	                    </button>
-	                </div>
+					<div id="verifCajaResultado" class="d-none py-2">
+						<span class="badge bg-dark mb-1" id="vcCodigo"></span>
+						<h4 class="fw-bold mb-1" id="vcNombre"></h4>
+						<p class="text-muted small mb-2" id="vcDesc"></p>
+						<div class="display-4 fw-bold text-success mb-2" id="vcPrecio">$0.00</div>
+						<div id="vcStock" class="small fw-bold mb-3"></div>
+						<button type="button" class="btn btn-primary btn-sm fw-bold"
+							onclick="agregarDesdeVerificador()">
+							+ Agregar al carrito actual
+						</button>
+					</div>
 
-	                <div id="verifCajaError" class="d-none alert alert-danger py-2 mb-0">
-	                    Producto no encontrado
-	                </div>
-	            </div>
-	        </div>
-	    </div>
+					<div id="verifCajaError" class="d-none alert alert-danger py-2 mb-0">
+						Producto no encontrado
+					</div>
+				</div>
+			</div>
+		</div>
 	</div>
+
+	<!-- MODAL DEVOLUCIÓN PARCIAL DE ARTÍCULOS -->
+	<div class="modal fade" id="modalDevolucionParcial" tabindex="-1">
+		<div class="modal-dialog modal-dialog-centered">
+			<div class="modal-content">
+				<div class="modal-header bg-warning text-dark py-2">
+					<h6 class="modal-title fw-bold">Devolución Parcial - Ticket <span id="devFolio"></span></h6>
+					<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+				</div>
+				<div class="modal-body">
+					<p class="small text-muted mb-3">Selecciona el artículo y la cantidad a devolver al inventario:</p>
+					
+					<div class="mb-3">
+					    <label class="form-label small fw-bold text-danger">Motivo de la devolución (Obligatorio):</label>
+					    <input type="text" id="motivoDevolucionParcial" class="form-control form-control-sm"
+					           placeholder="Ej. Producto dañado, cliente cambió de opinión..." required>
+					</div>
+
+					
+					<div class="table-responsive">
+						<table class="table table-sm align-middle">
+							<thead class="table-light">
+								<tr>
+									<th>Producto</th>
+									<th>Comprados</th>
+									<th style="width: 110px;">Devolver</th>
+									<th></th>
+								</tr>
+							</thead>
+							<tbody id="tablaArticulosDevolucion"></tbody>
+						</table>
+					</div>
+				</div>
+				<div class="modal-footer py-2">
+					<button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
+				</div>
+			</div>
+		</div>
+	</div>
+
 
 
 	<script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>

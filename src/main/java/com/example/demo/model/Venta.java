@@ -15,28 +15,36 @@ import java.util.List;
 @Builder
 public class Venta {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
 
-    @Column(unique = true, nullable = false)
-    private String folio;
+	@Column(unique = true, nullable = false)
+	private String folio;
 
-    @Column(name = "fecha_hora", nullable = false)
-    private LocalDateTime fechaHora;
+	@Column(name = "fecha_hora", nullable = false)
+	private LocalDateTime fechaHora;
 
-    @Column(nullable = false)
-    private BigDecimal total;
+	@Column(nullable = false)
+	private BigDecimal total;
 
-    @Column(name = "metodo_pago", nullable = false)
-    private String metodoPago; // EFECTIVO, TARJETA, TRANSFERENCIA
+	@Column(name = "metodo_pago", nullable = false)
+	private String metodoPago; // EFECTIVO, TARJETA, TRANSFERENCIA
+	
+	@Builder.Default
+	@Column(nullable = false)
+	private String estado = "COMPLETADA"; // COMPLETADA o CANCELADA
+	
+    @Column(name = "referencia_pago")
+    private String referenciaPago;
 
-    @OneToMany(mappedBy = "venta", cascade = CascadeType.ALL, orphanRemoval = true)
-    @Builder.Default
-    private List<DetalleVenta> detalles = new ArrayList<>();
 
-    @PrePersist
-    public void prePersist() {
-        this.fechaHora = LocalDateTime.now();
-    }
+	@OneToMany(mappedBy = "venta", cascade = CascadeType.ALL, orphanRemoval = true)
+	@Builder.Default
+	private List<DetalleVenta> detalles = new ArrayList<>();
+
+	@PrePersist
+	public void prePersist() {
+		this.fechaHora = LocalDateTime.now();
+	}
 }
